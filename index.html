@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17211f">
+<title>Saved shuffle</title>
+<style>
+:root{color-scheme:dark;--bg:#17211f;--panel:#22302d;--ink:#f3f1e9;--soft:#a9b8b2;--hot:#ff7a59}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+button,select,textarea,.btn{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--panel);min-height:44px;padding:10px 14px}
+button,.btn{cursor:pointer;text-decoration:none;text-align:center}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hot{background:var(--hot);color:#2a0f07;font-weight:700}
+header{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;max-width:560px;width:100%;margin:auto;margin-block:0}
+header select{flex:1}
+main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:0 16px 16px}
+h1{font-size:34px;line-height:1.08;margin:28px 0 10px}
+p,ol{color:var(--soft)}ol{padding-left:1.3em}li{margin:6px 0}li b{color:var(--ink)}
+.col{display:grid;gap:12px;margin:20px 0}
+textarea{width:100%;min-height:96px;resize:vertical}
+#frame{width:100%;height:640px;border:0;border-radius:14px;background:#fff;display:block}
+#meta{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px;padding:2px 2px 10px}
+#meta span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meta span:last-child{flex:none}
+footer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+footer div{max-width:528px;margin:auto;display:flex;gap:8px}
+#next{flex:1}
+#msg{min-height:1.5em;color:var(--ink)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+</head>
+<body>
+<header id="bar" hidden>
+  <select id="filter" aria-label="Which saved posts to shuffle"></select>
+  <button id="manage">Manage</button>
+</header>
+
+<main id="setup">
+  <h1>Shuffle your Instagram saves</h1>
+  <p>Load your Instagram export and see one saved post at a time. The list stays in this browser.</p>
+  <div class="col">
+    <input type="file" id="file" multiple><label class="btn hot" for="file">Choose export file (ZIP or JSON)</label>
+    <textarea id="paste" aria-label="Paste Instagram links" placeholder="Or paste Instagram post links here"></textarea>
+    <button id="add">Add pasted links</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div class="col" id="have" hidden>
+    <button id="back">Back to shuffle</button>
+    <button id="unhide">Restore hidden posts</button>
+    <button id="clear">Delete the whole list</button>
+  </div>
+  <h2>Get the export</h2>
+  <ol>
+    <li>In Instagram, open <b>Accounts Center</b>, then <b>Your information and permissions</b>, then <b>Export your information</b>.</li>
+    <li>Choose your account and export to your <b>device</b>.</li>
+    <li>Under customize, keep only <b>Saved</b>. Set date range to <b>All time</b> and format to <b>JSON</b>.</li>
+    <li>When Instagram says it is ready, download the ZIP and choose it above. No need to unzip.</li>
+  </ol>
+</main>
+
+<main id="view" hidden>
+  <div id="meta"><span id="where"></span><span id="count"></span></div>
+  <iframe id="frame" title="Saved Instagram post" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+  <p id="empty" hidden>Nothing left to show here. Pick another filter or restore hidden posts under Manage.</p>
+</main>
+<footer id="foot" hidden><div>
+  <button id="prev" aria-label="Previous post">Back</button>
+  <button id="hide">Hide</button>
+  <a class="btn" id="open" target="_blank" rel="noopener">Open</a>
+  <button id="next" class="hot">Next random</button>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id), KEY = 'saved-shuffle-v1';
+// items: {code: {k:'p'|'reel', c:[collections], h:hidden}}, seen: [codes], f: filter
+let S = {items: {}, seen: [], f: 'all'};
+try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch {}
+let trail = [], at = -1;
+
+const say = t => $('msg').textContent = t;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); return true } catch { return false }
+}
+
+/* ---------- reading the export ---------- */
+const LINK = /instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]{5,})/g;
+const linksIn = t => [...t.replace(/\\\//g, '/').matchAll(LINK)].map(m => [m[2], m[1] === 'p' ? 'p' : 'reel']);
+// Instagram writes UTF-8 bytes as separate characters; undo that so accents read correctly.
+function fix(s) {
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(Uint8Array.from(s, c => { if (c.charCodeAt(0) > 255) throw 0; return c.charCodeAt(0) })) }
+  catch { return s }
+}
+function put(found, code, kind, coll) {
+  const o = found.get(code) || {k: kind, c: new Set()};
+  if (kind === 'reel') o.k = kind;
+  if (coll) o.c.add(coll);
+  found.set(code, o);
+}
+function readCollections(data, found) {
+  // A collection is an entry with a name and no post link; the posts follow it.
+  const lists = Array.isArray(data) ? [data] : Object.values(data).filter(Array.isArray);
+  for (const list of lists) {
+    let current = '';
+    for (const e of list) {
+      const links = linksIn(JSON.stringify(e)), m = e?.string_map_data || {};
+      const label = (e?.label_values || []).find(v => v.label === 'Name' && !v.href)?.value;
+      if (!links.length) { const n = m.Name?.value || label || ''; if (n) current = fix(n) }
+      else for (const [c, k] of links) put(found, c, k, m.Name ? current : label ? fix(label) : current);
+    }
+  }
+}
+function readText(name, text, found) {
+  if (/collection/i.test(name) && /json$/i.test(name)) {
+    try { readCollections(JSON.parse(text), found) } catch {}
+  }
+  for (const [c, k] of linksIn(text)) put(found, c, k);
+}
+async function readZip(file, found) {
+  const tail = await file.slice(Math.max(0, file.size - 65557)).arrayBuffer(), t = new DataView(tail);
+  let e = tail.byteLength - 22;
+  while (e >= 0 && t.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw Error('This ZIP looks incomplete. Download it again.');
+  const size = t.getUint32(e + 12, true), start = t.getUint32(e + 16, true);
+  if (start === 0xffffffff) throw Error('This ZIP is too large. Export only Saved, or unzip it and choose the saved_posts file.');
+  const d = new DataView(await file.slice(start, start + size).arrayBuffer());
+  let used = 0;
+  for (let i = 0; i + 46 <= d.byteLength && d.getUint32(i, true) === 0x02014b50;) {
+    const method = d.getUint16(i + 10, true), len = d.getUint32(i + 20, true), n = d.getUint16(i + 28, true), off = d.getUint32(i + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(d.buffer, i + 46, n));
+    i += 46 + n + d.getUint16(i + 30, true) + d.getUint16(i + 32, true);
+    if (!/saved[^/]*\.(json|html)$/i.test(name)) continue;
+    const h = new DataView(await file.slice(off, off + 30).arrayBuffer());
+    const from = off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    let body = file.slice(from, from + len);
+    if (method === 8) body = new Response(body.stream().pipeThrough(new DecompressionStream('deflate-raw')));
+    readText(name, await body.text(), found); used++;
+  }
+  if (!used) throw Error('No saved posts in this ZIP. Export again with Saved selected.');
+}
+function merge(found) {
+  let added = 0;
+  for (const [code, o] of found) {
+    const old = S.items[code];
+    if (!old) added++;
+    S.items[code] = {...old, k: o.k, c: [...new Set([...(old?.c || []), ...o.c])]};
+  }
+  const kept = save();
+  if (!found.size) return say('No Instagram post links found there.');
+  trail = []; at = -1;
+  if (!kept) { setup(); return say('Loaded, but this browser could not store the list, so it will be gone when you close the page.') }
+  added ? shuffle() : (setup(), say(`All ${found.size} posts were already in your list.`));
+}
+$('file').onchange = async ev => {
+  const files = [...ev.target.files], found = new Map();
+  if (!files.length) return;
+  say('Reading…');
+  try {
+    for (const f of files) {
+      const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+      if (head[0] === 0x50 && head[1] === 0x4b) await readZip(f, found);
+      else readText(f.name, await f.text(), found);
+    }
+    merge(found);
+  } catch (e) { say(e.message || 'Could not read that file.') }
+  ev.target.value = '';
+};
+$('add').onclick = () => {
+  const found = new Map(); readText('paste', $('paste').value, found);
+  if (found.size) $('paste').value = '';
+  merge(found);
+};
+
+/* ---------- shuffling ---------- */
+const matches = o => !o.h && (S.f === 'all' || (S.f === 'p' || S.f === 'reel' ? o.k === S.f : o.c.includes(S.f.slice(2))));
+const pool = () => Object.keys(S.items).filter(c => matches(S.items[c]));
+function pick() {
+  const all = pool(); if (!all.length) return null;
+  const seen = new Set(S.seen);
+  let left = all.filter(c => !seen.has(c));
+  if (!left.length) { // everything shown once: start a new round
+    const now = trail[at], gone = new Set(all);
+    S.seen = S.seen.filter(c => !gone.has(c));
+    left = all.length > 1 ? all.filter(c => c !== now) : all;
+  }
+  const code = left[Math.floor(Math.random() * left.length)];
+  S.seen.push(code); save();
+  return code;
+}
+function show() {
+  const code = trail[at], o = code && S.items[code];
+  $('frame').hidden = !o; $('empty').hidden = !!o;
+  for (const id of ['hide', 'next']) $(id).disabled = !o;
+  $('open').hidden = !o; $('prev').disabled = at < 1;
+  const all = pool(), seen = new Set(S.seen);
+  $('count').textContent = `${all.filter(c => seen.has(c)).length} of ${all.length} seen`;
+  $('where').textContent = o ? o.c.join(', ') || (o.k === 'reel' ? 'Reel' : 'Post') : '';
+  if (!o) return;
+  $('open').href = `https://www.instagram.com/${o.k}/${code}/`;
+  // A fresh iframe each time keeps the phone's back button from stepping through embeds.
+  const f = $('frame').cloneNode(); f.style.height = '';
+  f.src = `https://www.instagram.com/${o.k}/${code}/embed/`;
+  $('frame').replaceWith(f);
+  scrollTo(0, 0);
+}
+function next() {
+  if (at < trail.length - 1) at++;
+  else { const c = pick(); if (c) { trail.push(c); at = trail.length - 1 } else { trail = []; at = -1 } }
+  show();
+}
+$('next').onclick = next;
+$('prev').onclick = () => { if (at > 0) { at--; show() } };
+$('hide').onclick = () => {
+  const c = trail[at]; if (!c) return;
+  S.items[c].h = 1; save();
+  trail = trail.filter((x, i) => { if (x === c && i <= at) at--; return x !== c });
+  next();
+};
+addEventListener('message', e => { // Instagram's embed reports its own height
+  if (e.origin !== 'https://www.instagram.com' || e.source !== $('frame').contentWindow) return;
+  try {
+    const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data, h = m?.details?.height;
+    if (m?.type === 'MEASURE' && h > 100 && h < 5000) $('frame').style.height = h + 'px';
+  } catch {}
+});
+
+/* ---------- screens ---------- */
+function drawFilter() {
+  const all = Object.values(S.items), names = [...new Set(all.flatMap(o => o.c))].sort((a, b) => a.localeCompare(b));
+  const opts = [['all', 'All saved']];
+  if (all.some(o => o.k === 'reel') && all.some(o => o.k === 'p')) opts.push(['p', 'Posts'], ['reel', 'Reels']);
+  for (const n of names) opts.push(['c:' + n, n]);
+  if (!opts.some(o => o[0] === S.f)) S.f = 'all';
+  $('filter').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === S.f)));
+}
+function screen(v) {
+  $('setup').hidden = v; for (const id of ['view', 'bar', 'foot']) $(id).hidden = !v;
+}
+function setup() {
+  screen(false); say('');
+  $('have').hidden = !Object.keys(S.items).length;
+  $('clear').textContent = 'Delete the whole list';
+  $('unhide').hidden = !Object.values(S.items).some(o => o.h);
+}
+function shuffle() { drawFilter(); screen(true); at < 0 ? next() : show() }
+$('filter').onchange = e => { S.f = e.target.value; save(); trail = []; at = -1; next() };
+$('manage').onclick = () => { $('frame').removeAttribute('src'); setup() };
+$('back').onclick = shuffle;
+$('unhide').onclick = () => { for (const o of Object.values(S.items)) delete o.h; save(); setup(); say('Hidden posts restored.') };
+$('clear').onclick = e => {
+  if (e.target.textContent !== 'Tap again to delete') return e.target.textContent = 'Tap again to delete';
+  S = {items: {}, seen: [], f: 'all'}; trail = []; at = -1; save(); setup(); say('List deleted.');
+};
+addEventListener('keydown', e => {
+  if ($('view').hidden || /SELECT|TEXTAREA|INPUT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') $('prev').click();
+});
+Object.keys(S.items).length ? shuffle() : setup();
+}
+</script>
+</body>
+</html>
