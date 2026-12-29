@@ -30,6 +30,11 @@ header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;m
 #ai{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#f3c5c2;text-decoration:none;padding:10px 0;margin:-10px 0}
 .lnk{border:0;background:none;color:#ffc4c0;font:600 13px var(--sans);padding:8px 0;margin:-8px 0;text-decoration:none;flex:none}
 #them{padding:8px 4px}
+#ai{flex:0 1 auto}
+#them1{flex:none;border:1px solid #f4524d;background:none;color:#ffc4c0;border-radius:999px;min-height:30px;padding:0 11px;font:600 12.5px var(--sans);position:relative}
+#them1::after{content:'';position:absolute;inset:-8px -6px}
+#them1.bat{background:#f4524d;color:#2a0506}
+#mo{margin-left:auto!important}
 #mo{font-size:14px;padding:10px 6px;margin:-10px 0}
 /* Ảnh, video chiếm hết phần giữa. Khung Instagram được đẩy lên và cắt bớt để chỉ còn ảnh, video. */
 #san{flex:1;min-height:0;position:relative;overflow:hidden;background:#0d0505;color:#f8e6e5}
@@ -76,7 +81,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 
 <div id="che" hidden><img src="icon-192.png" alt="" width="72" height="72"></div>
 
-<header><div class="top"><h1>Very Useful</h1><a id="ai" target="_blank" rel="noopener"></a><a class="lnk" id="mo" target="_blank" rel="noopener"></a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
+<header><div class="top"><h1>Very Useful</h1><a id="ai" target="_blank" rel="noopener"></a><button id="them1" hidden></button><a class="lnk" id="mo" target="_blank" rel="noopener"></a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
 <main id="san"><div id="cuon"><div id="keo">Kéo xuống để tải lại</div><div id="cho" hidden>Đang tải hình tiếp…</div><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
 <div id="nut"><div>
     <button class="i" data-loc="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.200 3.500-2.800M13 9.800C13.800 8.200 14.800 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Tất cả</button>
@@ -84,7 +89,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.9.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.10.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -92,7 +97,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 {
 const $ = id => document.getElementById(id);
 // items: mã bài -> {k:'p'|'reel', o:tài khoản}. queue: bài đã bấm Xóa nhưng máy chủ chưa ghi. gone: máy chủ đã ghi.
-let items = new Map(), seen = new Set(), queue = new Set(), gone = new Set(), loc = 'all', trail = [], at = -1, db = null;
+let items = new Map(), queue = new Set(), gone = new Set(), loc = 'all', trail = [], at = -1, db = null;
 
 /* ---------- Lưu trên máy ---------- */
 const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) });
@@ -109,7 +114,7 @@ async function openDb() {
     db = await done(r);
     db.onversionchange = () => db.close();
     const keys = n => done(store(n).getAllKeys());
-    seen = new Set(await keys('seen')); queue = new Set(await keys('queue')); gone = new Set(await keys('gone'));
+    wipe('seen'); queue = new Set(await keys('queue')); gone = new Set(await keys('gone'));
     for (const c of await keys('skip')) { queue.add(c); mark('queue', c) } // bài bị chặn mà bản trước chỉ bỏ qua, giờ xóa luôn
     wipe('skip');
     for (const c of await keys('hidden')) { queue.add(c); mark('queue', c) } // bài đã ẩn ở bản trước cũng xóa luôn
@@ -156,7 +161,7 @@ async function unpack(b64) {
   }
 }
 const dropGone = () => { for (const s of [gone, queue]) for (const c of s) items.delete(c) };
-async function forget() { items = new Map(); trail = []; at = -1; waiting = false; gone.clear(); wipe('list'); wipe('gone'); set('ss-gone', null) }
+async function forget() { nguoi = ''; luu = null; items = new Map(); trail = []; at = -1; waiting = false; gone.clear(); wipe('list'); wipe('gone'); set('ss-gone', null) }
 async function start() {
   if (!get('ss-session') && !idToken) { await forget(); return login('Đăng nhập bằng tài khoản Google của bạn để tiếp tục') }
   let have = null;
@@ -194,17 +199,13 @@ $('ra').onclick = async () => {
 };
 
 /* ---------- Chọn ngẫu nhiên ---------- */
-const pool = () => { const out = []; for (const [c, o] of items) if (loc === 'all' || o.k === loc) out.push(c); return out };
-function pick(busy = []) { // busy: bài đang hiện hoặc đang được tải sẵn
-  const no = new Set([...busy, trail[at]]), all = pool().filter(c => !no.has(c));
-  if (!all.length) return null;
-  let left = all.filter(c => !seen.has(c));
-  if (!left.length) { // xem hết thì bắt đầu vòng mới
-    for (const c of all) seen.delete(c);
-    wipe('seen'); for (const c of seen) mark('seen', c);
-    left = all;
-  }
-  return left[Math.floor(Math.random() * left.length)];
+// nguoi: đang xem hình của một tài khoản. luu: chỗ đang lướt dở để quay về.
+const pool = () => { const out = []; for (const [c, o] of items) if (nguoi ? o.o === nguoi : loc === 'all' || o.k === loc) out.push(c); return out };
+// Chọn ngẫu nhiên, chỉ tránh 50 hình gần nhất. Khi xem một người thì đi hết hình của người đó, không lặp.
+let gan = []; try { gan = JSON.parse(get('vu-gan')) || [] } catch {}
+function pick(busy = []) { // busy: hình đang được tải sẵn
+  const no = new Set([...busy, ...(nguoi ? trail : gan), trail[at]]), all = pool().filter(c => !no.has(c));
+  return all.length ? all[Math.floor(Math.random() * all.length)] : null;
 }
 
 // Mã bài chứa sẵn thời điểm đăng: 11 ký tự đầu là số thứ tự, bỏ 23 bit cuối còn lại mili giây.
@@ -217,7 +218,7 @@ function nam(code) {
 /* ---------- Khung Instagram: chỉ chừa lại ảnh, video ---------- */
 // Instagram đặt ảnh ngay dưới phần đầu 54px, phần chân luôn 154px, và tự báo tổng chiều cao. Bài không cho hiện thì không báo chiều cao.
 const DAU = 54, CHAN = 154;
-let frames = new Map(), ready = [], testing = new Set(), bad = [], run = 0, hong = 0, hen2 = 0, cho2 = '';
+let frames = new Map(), ready = [], nguoi = '', luu = null, testing = new Set(), bad = [], run = 0, hong = 0, hen2 = 0, cho2 = '';
 // Dựng khung rộng hơn màn hình rồi thu nhỏ lại, để Instagram trả về ảnh cỡ lớn nhất (1440px).
 const rong = () => Math.max($('san').clientWidth, Math.min(800, Math.ceil(1440 / devicePixelRatio)));
 function make(code) {
@@ -251,7 +252,7 @@ function fit(f) {
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
-function reset() { run++; restore(); for (const f of [...frames.values()]) drop(f); ready = []; testing.clear(); hong = 0; clearTimeout(hen2); hen2 = 0; cho2 = '' }
+function reset(giu) { run++; restore(); for (const f of [...frames.values()]) if (f.code !== giu) drop(f); ready = []; testing.clear(); hong = 0; clearTimeout(hen2); hen2 = 0; cho2 = '' }
 addEventListener('message', e => {
   if (e.origin !== 'https://www.instagram.com') return;
   for (const f of frames.values()) if (f.el.contentWindow === e.source) { try { f.on(typeof e.data === 'string' ? JSON.parse(e.data) : e.data) } catch {} }
@@ -281,7 +282,8 @@ async function test(code, mine) {
     if (bad.length >= 25) nghi(60, 'Instagram đang không trả hình nào.');
     else if (res === 'net') nghi(Math.min(30, 2 ** ++hong), 'Mạng chậm hoặc Instagram đang giới hạn.');
   }
-  fill();
+  fill(); place();
+  if (waiting && het()) { waiting = false; show() }
 }
 // Trục trặc thì trả các hình vừa gặp về danh sách, nghỉ một lúc rồi tự thử lại. Không bao giờ ngừng hẳn.
 function nghi(giay, vi) {
@@ -297,8 +299,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) thuL
 
 let waiting = false, ten = '';
 function count() {
-  const all = pool(); let n = 0; for (const c of all) if (seen.has(c)) n++;
-  $('dem').textContent = `Đã xem ${n.toLocaleString('vi')} trên ${all.length.toLocaleString('vi')} hình ở mục này.`;
+  $('dem').textContent = `${pool().length.toLocaleString('vi')} hình ở mục này.`;
 }
 function note(title, text, btn) {
   $('bao').hidden = !title; if (!title) return;
@@ -311,6 +312,9 @@ function show() {
   for (const f of [...frames.values()]) if (!near.has(f.code) || (f.el === cham && f.code !== code)) drop(f);
   $('mo').hidden = !o; $('xoa').disabled = !o;
   $('ai').textContent = ten = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Hình') : '';
+  let n = 0; if (o?.o && !nguoi) for (const x of items.values()) if (x.o === o.o) n++;
+  $('them1').hidden = !nguoi && n < 2; $('them1').classList.toggle('bat', !!nguoi);
+  $('them1').textContent = nguoi ? 'Thoát' : `+${n - 1} hình`; $('them1').setAttribute('aria-label', nguoi ? 'Thoát, về chỗ đang lướt' : `Xem thêm ${n - 1} hình của ${o?.o}`);
   if (o?.o) $('ai').href = `https://www.instagram.com/${encodeURIComponent(o.o)}/`; else $('ai').removeAttribute('href');
   if (!o) {
     for (const f of frames.values()) f.box.classList.remove('hien');
@@ -341,6 +345,7 @@ function place() {
   for (const f of frames.values()) { const x = slot.get(f.code); f.box.classList.toggle('hien', x >= 0 && f.h > 0); f.slot = x >= 0 ? x : 0; fit(f) }
   $('keo').hidden = at > 0;
   // Luôn chừa chỗ cho hình sau: chưa tải xong vẫn vuốt được, app hiện "đang tải" rồi tự chuyển khi có hình.
+  $('cho').textContent = het() ? `Hết hình của @${nguoi}` : 'Đang tải hình tiếp…';
   $('cho').hidden = !!sau(); $('cho').style.top = goc() + H + 'px'; $('cho').style.height = H + 'px';
   $('dai').style.height = goc() + 2 * H + 'px';
   if (!keo) $('cuon').scrollTop = goc();
@@ -379,12 +384,28 @@ function next() {
   if (at < trail.length - 1 && !waiting) at++;
   else {
     const c = ready.shift();
-    if (c) { waiting = false; trail.push(c); at = trail.length - 1; seen.add(c); mark('seen', c) }
-    else { fill(); waiting = !!(testing.size || hen2); if (!waiting && at < 0) trail = []; if (!waiting && at >= 0) { show(); return } }
+    if (c) { waiting = false; trail.push(c); at = trail.length - 1; gan = [...gan, c].slice(-50); set('vu-gan', JSON.stringify(gan)) }
+    else { fill(); if (het()) { $('cuon').scrollTo({top: goc(), behavior: 'smooth'}); return } waiting = !!(testing.size || hen2); if (!waiting && at < 0) trail = []; if (!waiting && at >= 0) { show(); return } }
   }
   show(); fill();
 }
-function restart() { reset(); trail = []; at = -1; waiting = false; next() }
+// Xem thêm của người này: vào thì bắt đầu từ hình đang xem, thoát thì về đúng chỗ cũ.
+function vao(ten1) {
+  const code = trail[at]; luu = {trail, at, code}; nguoi = ten1;
+  reset(code); trail = [code]; at = 0; waiting = keo = false;
+  history.pushState({nguoi: 1}, ''); show(); fill();
+}
+function ra() {
+  if (!nguoi) return;
+  const l = luu; nguoi = ''; luu = null; waiting = keo = false;
+  trail = l.trail.filter(c => items.has(c)); at = trail.lastIndexOf(l.code);
+  if (at < 0) at = Math.min(l.at, trail.length) - 1;
+  reset(trail[at]); if (at < 0) next(); else { show(); fill() }
+}
+const het = () => nguoi && !sau() && !testing.size && !hen2;
+addEventListener('popstate', ra); // nút Back của điện thoại cũng thoát
+$('them1').onclick = () => nguoi ? history.back() : vao(items.get(trail[at]).o);
+function restart() { if (nguoi) { nguoi = ''; luu = null; history.back() } reset(); trail = []; at = -1; waiting = false; next() }
 $('them').onclick = () => { count(); $('hop').showModal() };
 $('dong').onclick = () => $('hop').close();
 
@@ -400,7 +421,7 @@ async function flush() { // gửi các bài chờ xóa lên máy chủ, trừ b�
   const codes = [...queue].filter(c => c !== undo?.code).slice(0, 200);
   if (!codes.length || !get('ss-session')) return;
   sending = call('igDel', codes).then(() => {
-    for (const c of codes) { gone.add(c); mark('gone', c); queue.delete(c); unmark('queue', c); seen.delete(c); unmark('seen', c) }
+    for (const c of codes) { gone.add(c); mark('gone', c); queue.delete(c); unmark('queue', c); }
     return true;
   }, () => false); // mất mạng thì giữ lại, lần mở sau gửi tiếp
   const ok = await sending; sending = null;
