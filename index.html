@@ -32,10 +32,13 @@ header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;m
 #them{padding:8px 4px}
 /* Ảnh, video chiếm hết phần giữa. Khung Instagram được đẩy lên và cắt bớt để chỉ còn ảnh, video. */
 #san{flex:1;min-height:0;position:relative;overflow:hidden;background:#0d0505;color:#f8e6e5}
-.o{position:absolute;left:50%;top:50%;overflow:hidden;transform-origin:0 0;visibility:hidden}
+#cuon{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+#cuon::-webkit-scrollbar{display:none}
+#dai{width:1px}
+.o{position:absolute;left:50%;top:0;overflow:hidden;transform-origin:0 0;visibility:hidden}
 .o.hien{visibility:visible}
 .o iframe{display:block;width:100%;border:0;background:#0d0505}
-#bao{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
+#bao{position:absolute;inset:0;background:#0d0505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
 #bao b{font:600 17px/1.35 var(--sans);overflow-wrap:anywhere}
 #bao .save{flex:none;text-decoration:none}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(100%,480px);max-width:none;margin:auto auto 0;border-radius:20px 20px 0 0}
@@ -68,14 +71,14 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 <div id="cua"><img src="icon-512.png" alt="" width="96" height="96"><strong>Hit It</strong><span id="msg" role="status">Đang mở…</span><div id="nutGG" hidden></div><button class="save" id="lai" hidden>Thử lại</button></div>
 
 <header><div class="top"><h1>Hit It</h1><span id="ai"></span><a class="lnk" id="mo" target="_blank" rel="noopener">Mở Instagram</a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
-<main id="san"><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
+<main id="san"><div id="cuon"><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
 <div id="nut"><div><button class="save ghost" id="lui">Lùi</button><button class="save ghost xoa" id="xoa">Xóa</button><button class="save" id="tiep">Bài khác</button></div></div>
 <nav class="tabbar" aria-label="Loại bài">
   <button data-loc="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.200 3.500-2.800M13 9.800C13.800 8.200 14.800 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Tất cả</button>
   <button data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Bài viết</button>
   <button data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
 </nav>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Hit It</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.2.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Hit It</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.3.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost xoa" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -202,10 +205,12 @@ function pick(busy = []) { // busy: bài đang hiện hoặc đang được tả
 // Instagram đặt ảnh ngay dưới phần đầu 54px, phần chân luôn 154px, và tự báo tổng chiều cao. Bài không cho hiện thì không báo chiều cao.
 const DAU = 54, CHAN = 154;
 let frames = new Map(), ready = [], testing = new Set(), bad = [], run = 0, stuck = '';
+// Dựng khung rộng hơn màn hình rồi thu nhỏ lại, để Instagram trả về ảnh cỡ lớn nhất (1440px).
+const rong = () => Math.max($('san').clientWidth, Math.min(800, Math.ceil(1440 / devicePixelRatio)));
 function make(code) {
-  const box = document.createElement('div'), el = document.createElement('iframe'), f = {code, box, el, h: 0, w: $('san').clientWidth};
+  const box = document.createElement('div'), el = document.createElement('iframe'), f = {code, box, el, h: 0, slot: 0, w: rong()};
   box.className = 'o'; el.title = 'Bài Instagram đã lưu'; el.allowFullscreen = true; el.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-  box.style.width = f.w + 'px'; el.style.height = '900px';
+  box.style.width = f.w + 'px'; el.style.height = '1300px';
   f.done = new Promise(ok => {
     let started = false, loaded = false, t = setTimeout(() => ok('net'), 15000);
     const check = () => { if (started && loaded) { clearTimeout(t); t = setTimeout(() => ok('bad'), 1500) } };
@@ -217,14 +222,14 @@ function make(code) {
     el.onload = () => { loaded = true; check() };
   });
   el.src = `https://www.instagram.com/p/${code}/embed/`;
-  box.append(el); $('san').append(box); frames.set(code, f);
+  box.append(el); $('cuon').append(box); frames.set(code, f);
   return f;
 }
 function fit(f) {
   const W = $('san').clientWidth, H = $('san').clientHeight, h = f.h - DAU - CHAN; if (!f.h || !W) return;
   const k = Math.min(W / f.w, H / h);
   f.el.style.height = f.h + 'px'; f.el.style.marginTop = -DAU + 'px';
-  f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k}) translate(-50%,-50%)`;
+  f.box.style.top = (f.slot + .5) * H + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k}) translate(-50%,-50%)`;
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
@@ -233,11 +238,11 @@ addEventListener('message', e => {
   if (e.origin !== 'https://www.instagram.com') return;
   for (const f of frames.values()) if (f.el.contentWindow === e.source) { try { f.on(typeof e.data === 'string' ? JSON.parse(e.data) : e.data) } catch {} }
 });
-addEventListener('resize', () => frames.forEach(fit));
-// Luôn tải sẵn 2 bài xem được, nên bài bị chặn được bỏ qua mà bạn không phải chờ.
+addEventListener('resize', () => place());
+// Luôn tải sẵn 3 bài xem được, nên bài bị chặn được bỏ qua mà bạn không phải chờ.
 function fill() {
   if (stuck || !$('cua').hidden) return;
-  while (ready.length + testing.size < 2) {
+  while (ready.length + testing.size < 3) {
     const code = pick([...ready, ...testing]); if (!code) break;
     testing.add(code); test(code, run);
   }
@@ -251,7 +256,7 @@ async function test(code, mine) {
     for (const [c] of bad) { queue.add(c); mark('queue', c) }
     if (bad.length) { bad = []; flush() }
     ready.push(code);
-    if (at < 0 || waiting) next();
+    if (at < 0 || waiting) next(); else place();
   } else {
     drop(f);
     if (res === 'bad' && items.has(code)) { bad.push([code, items.get(code)]); items.delete(code) }
@@ -277,11 +282,13 @@ function note(title, text, btn) {
 }
 function show() {
   const code = waiting ? null : trail[at], o = code && items.get(code), near = new Set([...ready, ...testing, trail[at], trail[at - 1], trail[at + 1]]);
-  for (const f of [...frames.values()]) if (!near.has(f.code)) drop(f); else f.box.classList.toggle('hien', f.code === code);
+  const cham = document.activeElement; // khung vừa được chạm: có thể đang phát video, rời đi thì tải lại để tắt
+  for (const f of [...frames.values()]) if (!near.has(f.code) || (f.el === cham && f.code !== code)) drop(f);
   $('mo').hidden = !o; $('xoa').disabled = !o; $('lui').disabled = at < 1 || waiting;
   $('tiep').disabled = !o && !stuck;
   $('ai').textContent = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Bài viết') : '';
   if (!o) {
+    for (const f of frames.values()) f.box.classList.remove('hien');
     if (stuck) note('Tạm dừng', stuck, 'thu');
     else if (ready.length + testing.size) note('Đang tìm bài xem được…');
     else note('Hết bài', 'Không còn bài nào ở mục này.');
@@ -290,11 +297,38 @@ function show() {
   $('mo').href = $('moTo').href = `https://www.instagram.com/p/${code}/`;
   note();
   if (!frames.has(code)) {
-    const f = make(code); f.box.classList.add('hien'); note('Đang tải…');
-    f.done.then(r => { if (trail[at] === code && !waiting) r === 'ok' ? note() : note('Không tải lại được bài này', '', 'mo') });
+    note('Đang tải…');
+    make(code).done.then(r => { if (trail[at] === code && !waiting) r === 'ok' ? note() : note('Không tải lại được bài này', '', 'mo') });
   }
+  for (const c of [trail[at - 1], trail[at + 1]]) if (c && !frames.has(c)) make(c);
+  place();
 }
+
+/* ---------- Vuốt lên, vuốt xuống ---------- */
+// Vùng cuộn chỉ có bài trước, bài đang xem và bài sau, nên một lần vuốt chỉ đi được một bài.
+const goc = () => at > 0 ? 1 : 0, sau = () => trail[at + 1] || ready[0];
+function place() {
+  if (at < 0) return;
+  const H = $('san').clientHeight, slot = new Map([[trail[at - 1], goc() - 1], [trail[at], goc()], [sau(), goc() + 1]]);
+  for (const f of frames.values()) { const x = slot.get(f.code); f.box.classList.toggle('hien', x >= 0); f.slot = x >= 0 ? x : 0; fit(f) }
+  $('dai').style.height = (goc() + 1 + (sau() ? 1 : 0)) * H + 'px';
+  if (!keo) $('cuon').scrollTop = goc() * H;
+}
+let keo = false, hen = 0;
+function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang bài, chưa tới thì trả về
+  const H = $('san').clientHeight, d = $('cuon').scrollTop - goc() * H;
+  if (Math.abs(d) < 2) { keo = false; return place() }
+  if (Math.abs(d) > H - 3) { keo = false; return d > 0 ? next() : back() }
+  $('cuon').scrollTo({top: (goc() + (d > H * .1 ? 1 : d < -H * .1 ? -1 : 0)) * H, behavior: 'smooth'});
+}
+$('cuon').addEventListener('scroll', () => {
+  keo = Math.abs($('cuon').scrollTop - goc() * $('san').clientHeight) >= 2;
+  if (!('onscrollend' in window)) { clearTimeout(hen); hen = setTimeout(dung, 140) }
+});
+$('cuon').addEventListener('scrollend', dung);
+const back = () => { if (at > 0) { at--; show() } };
 function next() {
+  keo = false;
   if (at < trail.length - 1 && !waiting) at++;
   else {
     const c = ready.shift();
@@ -305,7 +339,7 @@ function next() {
 }
 function restart() { reset(); trail = []; at = -1; waiting = false; next() }
 $('tiep').onclick = () => { if (stuck) { stuck = ''; fill() } next() };
-$('lui').onclick = () => { if (at > 0) { at--; show() } };
+$('lui').onclick = () => { keo = false; back() };
 $('them').onclick = () => { count(); $('hop').showModal() };
 $('dong').onclick = () => $('hop').close();
 
@@ -339,7 +373,7 @@ $('toast').lastChild.onclick = () => {
   const {code, item} = undo; undo = null;
   queue.delete(code); unmark('queue', code); items.set(code, item);
   trail.splice(Math.max(at, 0), 0, code); at = Math.max(at, 0);
-  waiting = false; toast(); show();
+  keo = waiting = false; toast(); show();
 };
 
 function open() { $('cua').hidden = true; if (at < 0) restart(); else if (!frames.size) show(); }
@@ -347,7 +381,7 @@ function tabs() { for (const b of document.querySelectorAll('[data-loc]')) b.set
 for (const b of document.querySelectorAll('[data-loc]')) b.onclick = () => { loc = b.dataset.loc; set('ss-filter', loc); tabs(); restart() };
 addEventListener('keydown', e => {
   if (!$('cua').hidden) return;
-  if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') $('lui').click();
+  if (['ArrowRight', 'ArrowDown'].includes(e.key)) next(); if (['ArrowLeft', 'ArrowUp'].includes(e.key)) $('lui').click();
 });
 loc = ['p', 'reel'].includes(get('ss-filter')) ? get('ss-filter') : 'all';
 tabs(); openDb().then(start);
