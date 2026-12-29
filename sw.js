@@ -1,5 +1,5 @@
 /* Lưu sẵn giao diện để app mở nhanh; danh sách bài chỉ lấy sau khi đăng nhập. */
-var KHO='vangua-v24';
+var KHO='vangua-v25';
 var VO=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(KHO).then(function(c){return c.addAll(VO)}));self.skipWaiting()});
 // Cùng địa chỉ github.io với các app khác nên chỉ xóa kho của riêng app này.
