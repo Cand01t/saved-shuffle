@@ -35,6 +35,8 @@ header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;m
 #cuon{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #cuon::-webkit-scrollbar{display:none}
 #dai{width:1px}
+#keo{position:absolute;left:0;right:0;top:0;height:90px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#f3c5c2}
+header{touch-action:none}
 .o{position:absolute;left:50%;top:0;overflow:hidden;transform-origin:0 0;visibility:hidden}
 .o.hien{visibility:visible}
 .o iframe{display:block;width:100%;border:0;background:#0d0505}
@@ -71,14 +73,14 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 <div id="cua"><img src="icon-512.png" alt="" width="96" height="96"><strong>Hit It</strong><span id="msg" role="status">Đang mở…</span><div id="nutGG" hidden></div><button class="save" id="lai" hidden>Thử lại</button></div>
 
 <header><div class="top"><h1>Hit It</h1><span id="ai"></span><a class="lnk" id="mo" target="_blank" rel="noopener">Mở Instagram</a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
-<main id="san"><div id="cuon"><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
-<div id="nut"><div><button class="save ghost" id="lui">Lùi</button><button class="save ghost xoa" id="xoa">Xóa</button><button class="save" id="tiep">Bài khác</button></div></div>
-<nav class="tabbar" aria-label="Loại bài">
+<main id="san"><div id="cuon"><div id="keo">Kéo xuống để tải lại</div><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
+<div id="nut"><div><button class="save ghost" id="lui">Lùi</button><button class="save ghost xoa" id="xoa">Xóa</button><button class="save" id="tiep">Hình khác</button></div></div>
+<nav class="tabbar" aria-label="Loại hình">
   <button data-loc="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.200 3.500-2.800M13 9.800C13.800 8.200 14.800 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Tất cả</button>
-  <button data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Bài viết</button>
+  <button data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Hình</button>
   <button data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
 </nav>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Hit It</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.3.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Hit It</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.4.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost xoa" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -209,7 +211,9 @@ let frames = new Map(), ready = [], testing = new Set(), bad = [], run = 0, stuc
 const rong = () => Math.max($('san').clientWidth, Math.min(800, Math.ceil(1440 / devicePixelRatio)));
 function make(code) {
   const box = document.createElement('div'), el = document.createElement('iframe'), f = {code, box, el, h: 0, slot: 0, w: rong()};
-  box.className = 'o'; el.title = 'Bài Instagram đã lưu'; el.allowFullscreen = true; el.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  box.className = 'o'; el.title = 'Hình Instagram đã lưu'; el.allowFullscreen = true; el.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  // Không cấp quyền mở cửa sổ: chạm vào hình không nhảy sang Instagram, video và nút xem hình kế trong khung vẫn chạy.
+  el.sandbox = 'allow-scripts allow-same-origin';
   box.style.width = f.w + 'px'; el.style.height = '1300px';
   f.done = new Promise(ok => {
     let started = false, loaded = false, t = setTimeout(() => ok('net'), 15000);
@@ -229,7 +233,7 @@ function fit(f) {
   const W = $('san').clientWidth, H = $('san').clientHeight, h = f.h - DAU - CHAN; if (!f.h || !W) return;
   const k = Math.min(W / f.w, H / h);
   f.el.style.height = f.h + 'px'; f.el.style.marginTop = -DAU + 'px';
-  f.box.style.top = (f.slot + .5) * H + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k}) translate(-50%,-50%)`;
+  f.box.style.top = f.slot + H / 2 + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k}) translate(-50%,-50%)`;
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
@@ -261,7 +265,7 @@ async function test(code, mine) {
     drop(f);
     if (res === 'bad' && items.has(code)) { bad.push([code, items.get(code)]); items.delete(code) }
     if (res === 'net' || bad.length >= 15) { // mất mạng hoặc Instagram tạm chặn: dừng, trả các bài vừa gặp về danh sách
-      restore(); stuck = res === 'net' ? 'Không tải được bài. Kiểm tra mạng rồi thử lại.' : 'Instagram đang không trả bài nào. Đợi vài phút rồi thử lại.';
+      restore(); stuck = res === 'net' ? 'Không tải được hình. Kiểm tra mạng rồi thử lại.' : 'Instagram đang không trả hình nào. Đợi vài phút rồi thử lại.';
       if (at < 0 || waiting) show();
       return;
     }
@@ -270,10 +274,10 @@ async function test(code, mine) {
 }
 $('thu').onclick = () => { stuck = ''; show(); fill() };
 
-let waiting = false;
+let waiting = false, ten = '';
 function count() {
   const all = pool(); let n = 0; for (const c of all) if (seen.has(c)) n++;
-  $('dem').textContent = `Đã xem ${n.toLocaleString('vi')} trên ${all.length.toLocaleString('vi')} bài ở mục này.`;
+  $('dem').textContent = `Đã xem ${n.toLocaleString('vi')} trên ${all.length.toLocaleString('vi')} hình ở mục này.`;
 }
 function note(title, text, btn) {
   $('bao').hidden = !title; if (!title) return;
@@ -286,19 +290,19 @@ function show() {
   for (const f of [...frames.values()]) if (!near.has(f.code) || (f.el === cham && f.code !== code)) drop(f);
   $('mo').hidden = !o; $('xoa').disabled = !o; $('lui').disabled = at < 1 || waiting;
   $('tiep').disabled = !o && !stuck;
-  $('ai').textContent = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Bài viết') : '';
+  $('ai').textContent = ten = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Hình') : '';
   if (!o) {
     for (const f of frames.values()) f.box.classList.remove('hien');
     if (stuck) note('Tạm dừng', stuck, 'thu');
-    else if (ready.length + testing.size) note('Đang tìm bài xem được…');
-    else note('Hết bài', 'Không còn bài nào ở mục này.');
+    else if (ready.length + testing.size) note('Đang tìm hình xem được…');
+    else note('Hết hình', 'Không còn hình nào ở mục này.');
     return;
   }
   $('mo').href = $('moTo').href = `https://www.instagram.com/p/${code}/`;
   note();
   if (!frames.has(code)) {
     note('Đang tải…');
-    make(code).done.then(r => { if (trail[at] === code && !waiting) r === 'ok' ? note() : note('Không tải lại được bài này', '', 'mo') });
+    make(code).done.then(r => { if (trail[at] === code && !waiting) r === 'ok' ? note() : note('Không tải lại được hình này', '', 'mo') });
   }
   for (const c of [trail[at - 1], trail[at + 1]]) if (c && !frames.has(c)) make(c);
   place();
@@ -306,23 +310,36 @@ function show() {
 
 /* ---------- Vuốt lên, vuốt xuống ---------- */
 // Vùng cuộn chỉ có bài trước, bài đang xem và bài sau, nên một lần vuốt chỉ đi được một bài.
-const goc = () => at > 0 ? 1 : 0, sau = () => trail[at + 1] || ready[0];
+// Ở hình đầu tiên, phía trên là một dải ngắn: kéo xuống hết dải này thì tải lại app.
+const KEO = 90, goc = () => at > 0 ? $('san').clientHeight : KEO, sau = () => trail[at + 1] || ready[0];
 function place() {
   if (at < 0) return;
-  const H = $('san').clientHeight, slot = new Map([[trail[at - 1], goc() - 1], [trail[at], goc()], [sau(), goc() + 1]]);
+  const H = $('san').clientHeight, slot = new Map([[trail[at - 1], 0], [trail[at], goc()], [sau(), goc() + H]]);
+  slot.delete(undefined);
   for (const f of frames.values()) { const x = slot.get(f.code); f.box.classList.toggle('hien', x >= 0); f.slot = x >= 0 ? x : 0; fit(f) }
-  $('dai').style.height = (goc() + 1 + (sau() ? 1 : 0)) * H + 'px';
-  if (!keo) $('cuon').scrollTop = goc() * H;
+  $('keo').hidden = at > 0;
+  $('dai').style.height = goc() + H + (sau() ? H : 0) + 'px';
+  if (!keo) $('cuon').scrollTop = goc();
 }
 let keo = false, hen = 0;
-function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang bài, chưa tới thì trả về
-  const H = $('san').clientHeight, d = $('cuon').scrollTop - goc() * H;
+function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang hình, chưa tới thì trả về
+  const H = $('san').clientHeight, d = $('cuon').scrollTop - goc();
   if (Math.abs(d) < 2) { keo = false; return place() }
-  if (Math.abs(d) > H - 3) { keo = false; return d > 0 ? next() : back() }
-  $('cuon').scrollTo({top: (goc() + (d > H * .1 ? 1 : d < -H * .1 ? -1 : 0)) * H, behavior: 'smooth'});
+  if (at < 1 && d < -KEO * .7) return location.reload();
+  if (d > H - 3) { keo = false; return next() }
+  if (at > 0 && d < 3 - H) { keo = false; return back() }
+  $('cuon').scrollTo({top: goc() + (d > H * .1 ? H : at > 0 && d < -H * .1 ? -H : 0), behavior: 'smooth'});
 }
+// Kéo thanh đầu xuống thì tải lại được ở bất kỳ hình nào.
+let y0 = 0, dy = 0; const dau = document.querySelector('header');
+dau.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0 }, {passive: true});
+dau.addEventListener('touchmove', e => {
+  dy = Math.max(0, Math.min(120, (e.touches[0].clientY - y0) / 1.5));
+  $('san').style.transform = dy ? `translateY(${dy}px)` : ''; $('ai').textContent = dy > 60 ? 'Thả ra để tải lại' : dy > 10 ? 'Kéo xuống để tải lại' : ten;
+}, {passive: true});
+for (const n of ['touchend', 'touchcancel']) dau.addEventListener(n, () => { if (dy > 60) return location.reload(); dy = 0; $('san').style.transform = ''; $('ai').textContent = ten });
 $('cuon').addEventListener('scroll', () => {
-  keo = Math.abs($('cuon').scrollTop - goc() * $('san').clientHeight) >= 2;
+  keo = Math.abs($('cuon').scrollTop - goc()) >= 2;
   if (!('onscrollend' in window)) { clearTimeout(hen); hen = setTimeout(dung, 140) }
 });
 $('cuon').addEventListener('scrollend', dung);
