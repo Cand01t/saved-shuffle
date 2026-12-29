@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#2e1f06">
+<meta name="theme-color" content="#3b0a0c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -13,8 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
 <style>
 /* Số đo, cỡ chữ, bo góc, đầu trang và thanh tab theo app Ăn Zì; màu theo logo Very Useful. */
-:root{--bg:#f9f4e8;--bg2:#f3e3b9;--card:#fff;--field:#fcf8ee;--ink:#2e1f06;--mute:#73654a;--line:#e8dcc0;--btn:#d4a233;--btnhi:#e3b54d;--btnink:#241703;--pri:#7d5706;--over:#b3341f;--shadow:0 1px 0 rgba(46,31,6,.04),0 6px 18px -8px rgba(46,31,6,.2);--sans:"Be Vietnam Pro",system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#120d05;--bg2:#33240a;--card:#1f180c;--field:#18120a;--ink:#f5ecd9;--mute:#b5a688;--line:#3f321b;--pri:#ecc264;--over:#ff8a75;--shadow:0 0 0 1px rgba(255,255,255,.02)}}
+:root{--bg:#fbf0ef;--bg2:#fddcd9;--card:#fff;--field:#fdf5f4;--ink:#3b0a0c;--mute:#7d5c5c;--line:#efd9d7;--btn:#f4524d;--btnhi:#ff726c;--btnink:#2a0506;--pri:#b3211f;--over:#b3211f;--shadow:0 1px 0 rgba(59,10,12,.04),0 6px 18px -8px rgba(59,10,12,.2);--sans:"Be Vietnam Pro",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#140909;--bg2:#3a1212;--card:#221212;--field:#1a0d0d;--ink:#f8e6e5;--mute:#bd9b99;--line:#452524;--pri:#ff9d97;--over:#ff9d97;--shadow:0 0 0 1px rgba(255,255,255,.02)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--bg)}
@@ -23,28 +23,28 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 body{height:100dvh;overflow:hidden}
-header{flex:none;background:#2e1f06;color:#fff;padding:12px 16px}
-header :focus-visible{outline-color:#ecc264}
+header{flex:none;background:#3b0a0c;color:#fff;padding:12px 16px}
+header :focus-visible{outline-color:#ff9d97}
 header .top{display:flex;align-items:center;gap:12px;max-width:480px;margin:0 auto}
 header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;margin:0}
-#ai{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e8d3a2}
-.lnk{border:0;background:none;color:#f0cf85;font:600 13px var(--sans);padding:8px 0;margin:-8px 0;text-decoration:none;flex:none}
+#ai{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#f3c5c2}
+.lnk{border:0;background:none;color:#ffc4c0;font:600 13px var(--sans);padding:8px 0;margin:-8px 0;text-decoration:none;flex:none}
 #them{padding:8px 4px}
 /* Ảnh, video chiếm hết phần giữa. Khung Instagram được đẩy lên và cắt bớt để chỉ còn ảnh, video. */
-#san{flex:1;min-height:0;position:relative;overflow:hidden;background:#0d0a05;color:#f5ecd9}
+#san{flex:1;min-height:0;position:relative;overflow:hidden;background:#0d0505;color:#f8e6e5}
 #cuon{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #cuon::-webkit-scrollbar{display:none}
 #dai{width:1px}
-#keo{position:absolute;left:0;right:0;top:0;height:90px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#e8d3a2}
+#keo{position:absolute;left:0;right:0;top:0;height:90px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#f3c5c2}
 header{touch-action:none}
 .o{position:absolute;left:50%;top:0;overflow:hidden;transform-origin:0 0;visibility:hidden}
 .o.hien{visibility:visible}
-.o iframe{display:block;width:100%;border:0;background:#0d0a05}
-#bao{position:absolute;inset:0;background:#0d0a05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
+.o iframe{display:block;width:100%;border:0;background:#0d0505}
+#bao{position:absolute;inset:0;background:#0d0505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
 #bao b{font:600 17px/1.35 var(--sans);overflow-wrap:anywhere}
 #bao .save{flex:none;text-decoration:none}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(100%,480px);max-width:none;margin:auto auto 0;border-radius:20px 20px 0 0}
-dialog::backdrop{background:rgba(36,23,3,.55)}
+dialog::backdrop{background:rgba(42,10,12,.55)}
 .hop{padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
 .hop h2{margin:0;font:600 17px/1.35 var(--sans)}
 .hop p{margin:6px 0 0;font-size:13px;color:var(--mute)}
@@ -60,12 +60,12 @@ dialog::backdrop{background:rgba(36,23,3,.55)}
 .tabbar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tabbar [aria-pressed=true]{color:var(--ink);border-top-color:var(--btn)}
 .tabbar [aria-pressed=true] svg{stroke:var(--btn)}
-#toast{position:fixed;bottom:calc(142px + env(safe-area-inset-bottom));left:14px;right:14px;margin:0 auto;max-width:452px;z-index:9;background:#2e1f06;color:#fff;border-radius:14px;padding:12px 14px;font:500 14px/1.4 var(--sans);display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55)}
-#toast button{border:0;background:none;color:#f0cf85;font:700 14px var(--sans);padding:6px 2px 6px 8px;flex:none}
-@media(prefers-color-scheme:dark){#toast{background:#f5ecd9;color:#2e1f06}#toast button{color:#7d5706}}
-#cua{position:fixed;inset:0;z-index:50;background:#d4a233;color:#241703;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
+#toast{position:fixed;bottom:calc(142px + env(safe-area-inset-bottom));left:14px;right:14px;margin:0 auto;max-width:452px;z-index:9;background:#3b0a0c;color:#fff;border-radius:14px;padding:12px 14px;font:500 14px/1.4 var(--sans);display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55)}
+#toast button{border:0;background:none;color:#ffc4c0;font:700 14px var(--sans);padding:6px 2px 6px 8px;flex:none}
+@media(prefers-color-scheme:dark){#toast{background:#f8e6e5;color:#3b0a0c}#toast button{color:#b3211f}}
+#cua{position:fixed;inset:0;z-index:50;background:#f4524d;color:#2a0506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
 #cua strong{font:600 24px var(--sans)}
-#cua .save{flex:none;background:#2e1f06;border-color:#2e1f06;color:#fff}
+#cua .save{flex:none;background:#3b0a0c;border-color:#3b0a0c;color:#fff}
 #nutGG{color-scheme:light}
 </style>
 </head>
@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(36,23,3,.55)}
   <button data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Hình</button>
   <button data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
 </nav>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.5.1</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.5.2</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
