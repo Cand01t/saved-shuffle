@@ -78,15 +78,44 @@ input[type=file]:focus-visible+label{outline:3px solid var(--hot);outline-offset
 
 <script>
 {
-const $ = id => document.getElementById(id), KEY = 'saved-shuffle-v1';
-// items: {code: {k:'p'|'reel', c:[collections], h:hidden}}, seen: [codes], f: filter
-let S = {items: {}, seen: [], f: 'all'};
-try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch {}
-let trail = [], at = -1;
-
+const $ = id => document.getElementById(id);
+// items: code -> {k:'p'|'reel', o:account, c:[collections]}
+let items = new Map(), seen = new Set(), hidden = new Set(), filter = 'all', trail = [], at = -1, db = null;
 const say = t => $('msg').textContent = t;
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); return true } catch { return false }
+
+/* ---------- storage (IndexedDB, since big lists do not fit in localStorage) ---------- */
+const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) });
+const store = (name, mode) => db.transaction(name, mode).objectStore(name);
+const mark = (name, code) => { try { if (db) store(name, 'readwrite').put(1, code) } catch {} };
+const wipe = name => { try { if (db) store(name, 'readwrite').clear() } catch {} };
+async function saveItems() {
+  try {
+    await done(store('list', 'readwrite').put([...items].map(([code, x]) => [code, x.k, x.o, x.c]), 'items'));
+    navigator.storage?.persist?.();
+    return true;
+  } catch { return false }
+}
+async function load() {
+  try {
+    const r = indexedDB.open('saved-shuffle', 1);
+    r.onupgradeneeded = () => { for (const n of ['list', 'seen', 'hidden']) r.result.createObjectStore(n) };
+    db = await done(r);
+    for (const [code, k, o, c] of await done(store('list').get('items')) || []) items.set(code, {k, o, c});
+    seen = new Set(await done(store('seen').getAllKeys()));
+    hidden = new Set(await done(store('hidden').getAllKeys()));
+  } catch {}
+  try {
+    filter = localStorage.getItem('saved-shuffle-filter') || 'all';
+    const old = JSON.parse(localStorage.getItem('saved-shuffle-v1') || 'null'); // list from the first version
+    if (old?.items) {
+      for (const [code, x] of Object.entries(old.items)) {
+        if (!items.has(code)) items.set(code, {k: x.k, o: '', c: x.c || []});
+        if (x.h) { hidden.add(code); mark('hidden', code) }
+      }
+      for (const c of old.seen || []) { seen.add(c); mark('seen', c) }
+      if (await saveItems()) localStorage.removeItem('saved-shuffle-v1');
+    }
+  } catch {}
 }
 
 /* ---------- reading the export ---------- */
@@ -97,30 +126,76 @@ function fix(s) {
   try { return new TextDecoder('utf-8', {fatal: true}).decode(Uint8Array.from(s, c => { if (c.charCodeAt(0) > 255) throw 0; return c.charCodeAt(0) })) }
   catch { return s }
 }
-function put(found, code, kind, coll) {
-  const o = found.get(code) || {k: kind, c: new Set()};
+function put(found, code, kind, coll, owner) {
+  const o = found.get(code) || {k: kind, o: '', c: new Set()};
   if (kind === 'reel') o.k = kind;
+  if (owner) o.o = owner;
   if (coll) o.c.add(coll);
   found.set(code, o);
 }
-function readCollections(data, found) {
-  // A collection is an entry with a name and no post link; the posts follow it.
-  const lists = Array.isArray(data) ? [data] : Object.values(data).filter(Array.isArray);
-  for (const list of lists) {
-    let current = '';
-    for (const e of list) {
-      const links = linksIn(JSON.stringify(e)), m = e?.string_map_data || {};
-      const label = (e?.label_values || []).find(v => v.label === 'Name' && !v.href)?.value;
-      if (!links.length) { const n = m.Name?.value || label || ''; if (n) current = fix(n) }
-      else for (const [c, k] of links) put(found, c, k, m.Name ? current : label ? fix(label) : current);
+// Links from link fields only, so posts merely mentioned in a caption are not counted as saves.
+function hrefs(x, out = []) {
+  if (Array.isArray(x)) for (const v of x) hrefs(v, out);
+  else if (x && typeof x === 'object' && x.title !== 'Owner') { // an owner's URL is their website
+    if (typeof x.href === 'string') out.push(x.href);
+    else if (x.label === 'URL' && typeof x.value === 'string') out.push(x.value);
+    for (const k in x) if (typeof x[k] === 'object') hrefs(x[k], out);
+  }
+  return out;
+}
+function username(e) {
+  const owner = Array.isArray(e.label_values) && e.label_values.find(v => v.title === 'Owner');
+  for (const d of owner?.dict || []) for (const v of d.dict || []) if (v.label === 'Username') return v.value || '';
+  return typeof e.title === 'string' && /^[\w.]+$/.test(e.title) ? e.title : '';
+}
+function reader(name, found) { // returns a function that takes one export entry
+  const isColl = /collection/i.test(name);
+  let current = '';
+  return e => {
+    const links = linksIn(hrefs(e).join('\n')), m = e.string_map_data || {};
+    const label = isColl && Array.isArray(e.label_values) && e.label_values.find(v => v.label === 'Name')?.value;
+    if (!links.length) { const n = isColl && (m.Name?.value || label); if (n) current = fix(n); return }
+    const coll = !isColl ? '' : label ? fix(label) : current;
+    const owner = isColl ? '' : username(e);
+    for (const [c, k] of links) put(found, c, k, coll, owner);
+  };
+}
+// Walks the JSON piece by piece and hands over one entry at a time, so a huge export never sits in memory whole.
+function splitter(onEntry) {
+  let str = false, esc = false, stack = [], cap = 0, buf = '';
+  return text => {
+    let from = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (str) { if (esc) esc = false; else if (c === 92) esc = true; else if (c === 34) str = false; continue }
+      if (c === 34) str = true;
+      else if (c === 123 || c === 91) {
+        if (c === 123 && !cap && stack[stack.length - 1] === 91) { cap = stack.length + 1; from = i; buf = '' }
+        stack.push(c);
+      } else if (c === 125 || c === 93) {
+        if (cap && stack.length === cap) { onEntry(JSON.parse(buf + text.slice(from, i + 1))); cap = 0; buf = '' }
+        stack.pop();
+      }
+    }
+    if (cap) buf += text.slice(from);
+  };
+}
+async function readStream(name, stream, found, total) {
+  const r = stream.pipeThrough(new TextDecoderStream()).getReader();
+  const json = /json$/i.test(name), feed = json && splitter(reader(name, found));
+  let rest = '', n = 0, last = 0;
+  for (;;) {
+    const {done: end, value} = await r.read();
+    if (end) break;
+    n += value.length;
+    if (json) feed(value);
+    else { rest += value; for (const [c, k] of linksIn(rest)) put(found, c, k); rest = rest.slice(-200) }
+    if (performance.now() - last > 200) {
+      last = performance.now();
+      say(`Reading… ${total ? Math.min(99, Math.round(n / total * 100)) + '%, ' : ''}${found.size.toLocaleString()} posts found`);
+      await new Promise(f => setTimeout(f));
     }
   }
-}
-function readText(name, text, found) {
-  if (/collection/i.test(name) && /json$/i.test(name)) {
-    try { readCollections(JSON.parse(text), found) } catch {}
-  }
-  for (const [c, k] of linksIn(text)) put(found, c, k);
 }
 async function readZip(file, found) {
   const tail = await file.slice(Math.max(0, file.size - 65557)).arrayBuffer(), t = new DataView(tail);
@@ -132,80 +207,82 @@ async function readZip(file, found) {
   const d = new DataView(await file.slice(start, start + size).arrayBuffer());
   let used = 0;
   for (let i = 0; i + 46 <= d.byteLength && d.getUint32(i, true) === 0x02014b50;) {
-    const method = d.getUint16(i + 10, true), len = d.getUint32(i + 20, true), n = d.getUint16(i + 28, true), off = d.getUint32(i + 42, true);
+    const method = d.getUint16(i + 10, true), len = d.getUint32(i + 20, true), full = d.getUint32(i + 24, true), n = d.getUint16(i + 28, true), off = d.getUint32(i + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(d.buffer, i + 46, n));
     i += 46 + n + d.getUint16(i + 30, true) + d.getUint16(i + 32, true);
     if (!/saved[^/]*\.(json|html)$/i.test(name)) continue;
     const h = new DataView(await file.slice(off, off + 30).arrayBuffer());
     const from = off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
-    let body = file.slice(from, from + len);
-    if (method === 8) body = new Response(body.stream().pipeThrough(new DecompressionStream('deflate-raw')));
-    readText(name, await body.text(), found); used++;
+    let body = file.slice(from, from + len).stream();
+    if (method === 8) body = body.pipeThrough(new DecompressionStream('deflate-raw'));
+    await readStream(name.split('/').pop(), body, found, full); used++;
   }
   if (!used) throw Error('No saved posts in this ZIP. Export again with Saved selected.');
 }
-function merge(found) {
+async function merge(found) {
+  if (!found.size) return say('No Instagram post links found there.');
   let added = 0;
   for (const [code, o] of found) {
-    const old = S.items[code];
+    const old = items.get(code);
     if (!old) added++;
-    S.items[code] = {...old, k: o.k, c: [...new Set([...(old?.c || []), ...o.c])]};
+    items.set(code, {k: o.k === 'reel' ? 'reel' : old?.k || o.k, o: o.o || old?.o || '', c: [...new Set([...(old?.c || []), ...o.c])]});
   }
-  const kept = save();
-  if (!found.size) return say('No Instagram post links found there.');
+  say('Saving…');
+  const kept = await saveItems();
   trail = []; at = -1;
   if (!kept) { setup(); return say('Loaded, but this browser could not store the list, so it will be gone when you close the page.') }
-  added ? shuffle() : (setup(), say(`All ${found.size} posts were already in your list.`));
+  added ? shuffle() : (setup(), say(`All ${found.size.toLocaleString()} posts were already in your list.`));
 }
 $('file').onchange = async ev => {
   const files = [...ev.target.files], found = new Map();
   if (!files.length) return;
-  say('Reading…');
+  say('Reading…'); $('file').disabled = true;
   try {
     for (const f of files) {
       const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
       if (head[0] === 0x50 && head[1] === 0x4b) await readZip(f, found);
-      else readText(f.name, await f.text(), found);
+      else await readStream(f.name, f.stream(), found, f.size);
     }
-    merge(found);
-  } catch (e) { say(e.message || 'Could not read that file.') }
-  ev.target.value = '';
+    await merge(found);
+  } catch (e) { say(e instanceof SyntaxError ? 'That file looks damaged or incomplete. Download it again.' : e.message || 'Could not read that file.') }
+  $('file').disabled = false; ev.target.value = '';
 };
 $('add').onclick = () => {
-  const found = new Map(); readText('paste', $('paste').value, found);
+  const found = new Map(); for (const [c, k] of linksIn($('paste').value)) put(found, c, k);
   if (found.size) $('paste').value = '';
   merge(found);
 };
 
 /* ---------- shuffling ---------- */
-const matches = o => !o.h && (S.f === 'all' || (S.f === 'p' || S.f === 'reel' ? o.k === S.f : o.c.includes(S.f.slice(2))));
-const pool = () => Object.keys(S.items).filter(c => matches(S.items[c]));
+const matches = o => filter === 'all' || (filter === 'p' || filter === 'reel' ? o.k === filter : o.c.includes(filter.slice(2)));
+const pool = () => { const out = []; for (const [c, o] of items) if (!hidden.has(c) && matches(o)) out.push(c); return out };
 function pick() {
   const all = pool(); if (!all.length) return null;
-  const seen = new Set(S.seen);
   let left = all.filter(c => !seen.has(c));
   if (!left.length) { // everything shown once: start a new round
-    const now = trail[at], gone = new Set(all);
-    S.seen = S.seen.filter(c => !gone.has(c));
+    const now = trail[at];
+    for (const c of all) seen.delete(c);
+    wipe('seen'); for (const c of seen) mark('seen', c);
     left = all.length > 1 ? all.filter(c => c !== now) : all;
   }
   const code = left[Math.floor(Math.random() * left.length)];
-  S.seen.push(code); save();
+  seen.add(code); mark('seen', code);
   return code;
 }
 function show() {
-  const code = trail[at], o = code && S.items[code];
+  const code = trail[at], o = code && items.get(code);
   $('frame').hidden = !o; $('empty').hidden = !!o;
   for (const id of ['hide', 'next']) $(id).disabled = !o;
   $('open').hidden = !o; $('prev').disabled = at < 1;
-  const all = pool(), seen = new Set(S.seen);
-  $('count').textContent = `${all.filter(c => seen.has(c)).length} of ${all.length} seen`;
-  $('where').textContent = o ? o.c.join(', ') || (o.k === 'reel' ? 'Reel' : 'Post') : '';
+  const all = pool();
+  let n = 0; for (const c of all) if (seen.has(c)) n++;
+  $('count').textContent = `${n.toLocaleString()} of ${all.length.toLocaleString()} seen`;
+  $('where').textContent = o ? [o.o && '@' + o.o, o.c.join(', ')].filter(Boolean).join(' · ') || (o.k === 'reel' ? 'Reel' : 'Post') : '';
   if (!o) return;
-  $('open').href = `https://www.instagram.com/${o.k}/${code}/`;
+  $('open').href = `https://www.instagram.com/p/${code}/`;
   // A fresh iframe each time keeps the phone's back button from stepping through embeds.
   const f = $('frame').cloneNode(); f.style.height = '';
-  f.src = `https://www.instagram.com/${o.k}/${code}/embed/`;
+  f.src = `https://www.instagram.com/p/${code}/embed/`;
   $('frame').replaceWith(f);
   scrollTo(0, 0);
 }
@@ -218,7 +295,7 @@ $('next').onclick = next;
 $('prev').onclick = () => { if (at > 0) { at--; show() } };
 $('hide').onclick = () => {
   const c = trail[at]; if (!c) return;
-  S.items[c].h = 1; save();
+  hidden.add(c); mark('hidden', c);
   trail = trail.filter((x, i) => { if (x === c && i <= at) at--; return x !== c });
   next();
 };
@@ -232,36 +309,41 @@ addEventListener('message', e => { // Instagram's embed reports its own height
 
 /* ---------- screens ---------- */
 function drawFilter() {
-  const all = Object.values(S.items), names = [...new Set(all.flatMap(o => o.c))].sort((a, b) => a.localeCompare(b));
+  const names = new Set(), kinds = new Set();
+  for (const o of items.values()) { kinds.add(o.k); for (const c of o.c) names.add(c) }
   const opts = [['all', 'All saved']];
-  if (all.some(o => o.k === 'reel') && all.some(o => o.k === 'p')) opts.push(['p', 'Posts'], ['reel', 'Reels']);
-  for (const n of names) opts.push(['c:' + n, n]);
-  if (!opts.some(o => o[0] === S.f)) S.f = 'all';
-  $('filter').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === S.f)));
+  if (kinds.size > 1) opts.push(['p', 'Posts'], ['reel', 'Reels']);
+  for (const n of [...names].sort((a, b) => a.localeCompare(b))) opts.push(['c:' + n, n]);
+  if (!opts.some(o => o[0] === filter)) filter = 'all';
+  $('filter').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === filter)));
 }
 function screen(v) {
   $('setup').hidden = v; for (const id of ['view', 'bar', 'foot']) $(id).hidden = !v;
 }
 function setup() {
   screen(false); say('');
-  $('have').hidden = !Object.keys(S.items).length;
+  $('have').hidden = !items.size;
   $('clear').textContent = 'Delete the whole list';
-  $('unhide').hidden = !Object.values(S.items).some(o => o.h);
+  $('unhide').hidden = !hidden.size;
 }
 function shuffle() { drawFilter(); screen(true); at < 0 ? next() : show() }
-$('filter').onchange = e => { S.f = e.target.value; save(); trail = []; at = -1; next() };
+$('filter').onchange = e => {
+  filter = e.target.value; try { localStorage.setItem('saved-shuffle-filter', filter) } catch {}
+  trail = []; at = -1; next();
+};
 $('manage').onclick = () => { $('frame').removeAttribute('src'); setup() };
 $('back').onclick = shuffle;
-$('unhide').onclick = () => { for (const o of Object.values(S.items)) delete o.h; save(); setup(); say('Hidden posts restored.') };
+$('unhide').onclick = () => { hidden.clear(); wipe('hidden'); setup(); say('Hidden posts restored.') };
 $('clear').onclick = e => {
   if (e.target.textContent !== 'Tap again to delete') return e.target.textContent = 'Tap again to delete';
-  S = {items: {}, seen: [], f: 'all'}; trail = []; at = -1; save(); setup(); say('List deleted.');
+  items.clear(); seen.clear(); hidden.clear(); for (const n of ['list', 'seen', 'hidden']) wipe(n);
+  trail = []; at = -1; setup(); say('List deleted.');
 };
 addEventListener('keydown', e => {
   if ($('view').hidden || /SELECT|TEXTAREA|INPUT/.test(e.target.tagName)) return;
   if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') $('prev').click();
 });
-Object.keys(S.items).length ? shuffle() : setup();
+load().then(() => items.size ? shuffle() : setup());
 }
 </script>
 </body>
