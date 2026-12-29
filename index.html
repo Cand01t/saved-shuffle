@@ -31,7 +31,7 @@ header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;m
 .lnk{border:0;background:none;color:#ffc4c0;font:600 13px var(--sans);padding:8px 0;margin:-8px 0;text-decoration:none;flex:none}
 #them{padding:8px 4px}
 #ai{flex:0 1 auto}
-#them1{flex:none;border:1px solid #f4524d;background:none;color:#ffc4c0;border-radius:999px;min-height:30px;padding:0 11px;font:600 12.5px var(--sans);position:relative}
+#them1{flex:none;border:1px solid #f4524d;background:none;color:#ffc4c0;border-radius:999px;min-height:30px;margin:-5px 0;padding:0 11px;font:600 12.5px var(--sans);position:relative}
 #them1::after{content:'';position:absolute;inset:-8px -6px}
 #them1.bat{background:#f4524d;color:#2a0506}
 #mo{margin-left:auto!important}
@@ -73,13 +73,10 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 #cua strong{font:600 24px var(--sans)}
 #cua .save{flex:none;background:#3b0a0c;border-color:#3b0a0c;color:#fff}
 #nutGG{color-scheme:light}
-#che{position:fixed;inset:0;z-index:99;background:#0d0505;display:grid;place-items:center}
 </style>
 </head>
 <body>
 <div id="cua"><img src="icon-512.png" alt="" width="96" height="96"><strong>Very Useful</strong><span id="msg" role="status">Đang mở…</span><div id="nutGG" hidden></div><button class="save" id="lai" hidden>Thử lại</button><button class="save" id="van" hidden></button></div>
-
-<div id="che" hidden><img src="icon-192.png" alt="" width="72" height="72"></div>
 
 <header><div class="top"><h1>Very Useful</h1><a id="ai" target="_blank" rel="noopener"></a><button id="them1" hidden></button><a class="lnk" id="mo" target="_blank" rel="noopener"></a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
 <main id="san"><div id="cuon"><div id="keo">Kéo xuống để tải lại</div><div id="cho" hidden>Đang tải hình tiếp…</div><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
@@ -89,7 +86,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.10.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.10.1</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -314,7 +311,7 @@ function show() {
   $('ai').textContent = ten = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Hình') : '';
   let n = 0; if (o?.o && !nguoi) for (const x of items.values()) if (x.o === o.o) n++;
   $('them1').hidden = !nguoi && n < 2; $('them1').classList.toggle('bat', !!nguoi);
-  $('them1').textContent = nguoi ? 'Thoát' : `+${n - 1} hình`; $('them1').setAttribute('aria-label', nguoi ? 'Thoát, về chỗ đang lướt' : `Xem thêm ${n - 1} hình của ${o?.o}`);
+  $('them1').textContent = nguoi ? 'Thoát' : `+${n - 1}`; $('them1').setAttribute('aria-label', nguoi ? 'Thoát, về chỗ đang lướt' : `Xem thêm ${n - 1} hình của ${o?.o}`);
   if (o?.o) $('ai').href = `https://www.instagram.com/${encodeURIComponent(o.o)}/`; else $('ai').removeAttribute('href');
   if (!o) {
     for (const f of frames.values()) f.box.classList.remove('hien');
@@ -474,17 +471,6 @@ async function moKhoa(tuDong, xong) {
   };
   if (tuDong) $('van').click();
 }
-// Che màn hình ngay khi app mất tiêu điểm, để màn hình đa nhiệm của Android không lộ hình.
-// Chạm vào khung Instagram cũng làm trang mất tiêu điểm, nhưng hasFocus() vẫn đúng nên không bị che nhầm.
-let coTieuDiem = false;
-function che() {
-  const f = document.hasFocus() && !document.hidden;
-  if (f) { coTieuDiem = true; $('che').hidden = true } else if (coTieuDiem || document.hidden) $('che').hidden = false;
-}
-for (const n of ['blur', 'focus', 'pageshow', 'pagehide']) addEventListener(n, che);
-document.addEventListener('visibilitychange', che);
-setInterval(che, 100); // đang chạm trong khung Instagram thì trang không nhận được sự kiện, nên phải tự kiểm tra
-$('che').onclick = () => { coTieuDiem = false; $('che').hidden = true };
 let tAn = 0; // rời app quá 1 phút thì phải quét lại
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) tAn = Date.now();
