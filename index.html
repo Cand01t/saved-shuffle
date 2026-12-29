@@ -41,6 +41,7 @@ header h1{flex:none;font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;m
 #cuon{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #cuon::-webkit-scrollbar{display:none}
 #dai{width:1px}
+#tile{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.25);background:rgba(13,5,5,.72);color:#f8e6e5;border-radius:999px;min-height:36px;padding:0 14px;font:600 12.5px var(--sans);white-space:nowrap}
 #keo{position:absolute;left:0;right:0;top:0;height:90px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#f3c5c2}
 header{touch-action:none}
 .o{position:absolute;left:50%;top:0;overflow:hidden;transform-origin:0 0;visibility:hidden}
@@ -79,14 +80,14 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 <div id="cua"><img src="icon-512.png" alt="" width="96" height="96"><strong>Very Useful</strong><span id="msg" role="status">Đang mở…</span><div id="nutGG" hidden></div><button class="save" id="lai" hidden>Thử lại</button><button class="save" id="van" hidden></button></div>
 
 <header><div class="top"><h1>Very Useful</h1><a id="ai" target="_blank" rel="noopener"></a><button id="them1" hidden></button><a class="lnk" id="mo" target="_blank" rel="noopener"></a><button class="lnk" id="them" aria-label="Thông tin và đăng xuất">•••</button></div></header>
-<main id="san"><div id="cuon"><div id="keo">Kéo xuống để tải lại</div><div id="cho" hidden>Đang tải hình tiếp…</div><div id="dai"></div></div><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
+<main id="san"><div id="cuon"><div id="keo">Kéo xuống để tải lại</div><div id="cho" hidden>Đang tải hình tiếp…</div><div id="dai"></div></div><button id="tile" hidden></button><div id="bao" role="status" hidden><b></b><span></span><button class="save" id="thu" hidden>Thử lại</button><a class="save" id="moTo" target="_blank" rel="noopener" hidden>Mở Instagram</a></div></main>
 <div id="nut"><div>
     <button class="i" data-loc="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.200 3.500-2.800M13 9.800C13.800 8.200 14.800 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Tất cả</button>
     <button class="i" data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Hình</button>
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.10.1</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.11.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -206,11 +207,12 @@ function pick(busy = []) { // busy: hình đang được tải sẵn
 }
 
 // Mã bài chứa sẵn thời điểm đăng: 11 ký tự đầu là số thứ tự, bỏ 23 bit cuối còn lại mili giây.
-function nam(code) {
+function ngay(code) {
   let n = 0n;
   for (const c of code.slice(0, 11)) n = n * 64n + BigInt('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.indexOf(c));
-  return new Date(Number(n >> 23n) + 1314220021721).getFullYear();
+  return Number(n >> 23n) + 1314220021721;
 }
+const nam = code => new Date(ngay(code)).getFullYear();
 
 /* ---------- Khung Instagram: chỉ chừa lại ảnh, video ---------- */
 // Instagram đặt ảnh ngay dưới phần đầu 54px, phần chân luôn 154px, và tự báo tổng chiều cao. Bài không cho hiện thì không báo chiều cao.
@@ -241,11 +243,25 @@ function make(code) {
   box.append(el); $('cuon').append(box); frames.set(code, f);
   return f;
 }
+// Phần chân đôi khi ngắn hơn 24px (tài khoản giấu lượt thích). Nhận ra nhờ tỉ lệ hình khi đó mới tròn 4:5, 3:4 hoặc vuông.
+function cao(f) {
+  const tron = h => [1, 1.25, 4 / 3].some(t => Math.abs(h - t * f.w) < 1.6), a = f.h - DAU - CHAN;
+  return !tron(a) && tron(a + 24) ? a + 24 : a;
+}
+// Trước 29/5/2025 Instagram cắt hình dọc về 4:5, nhưng khung nhúng lại cao theo hình gốc rồi kéo giãn cho đầy. Bóp lại cho đúng.
+// Bài nhiều hình thì không bị giãn mà app không phân biệt được, nên có nút để đổi.
+let doi = new Set(); try { doi = new Set(JSON.parse(get('vu-tile'))) } catch {}
+const tile = f => cao(f) / f.w, coTheGian = f => f.h > 0 && tile(f) > (ngay(f.code) < 1748476800000 ? 1.28 : 1.345);
+const bop = f => coTheGian(f) && (ngay(f.code) < 1748476800000) !== doi.has(f.code) ? (ngay(f.code) < 1748476800000 ? 1.25 : 4 / 3) / tile(f) : 1;
 function fit(f) {
-  const W = $('san').clientWidth, H = $('san').clientHeight, h = f.h - DAU - CHAN; if (!f.h || !W) return;
-  const k = Math.min(W / f.w, H / h);
+  const W = $('san').clientWidth, H = $('san').clientHeight; if (!f.h || !W) return;
+  const h = cao(f), b = bop(f), k = Math.min(W / f.w, H / (h * b));
   f.el.style.height = f.h + 'px'; f.el.style.marginTop = -DAU + 'px';
-  f.box.style.top = f.slot + H / 2 + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k}) translate(-50%,-50%)`;
+  f.box.style.top = f.slot + H / 2 + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k},${k * b}) translate(-50%,-50%)`;
+}
+function nutTile() {
+  const f = !waiting && frames.get(trail[at]), co = !!f && coTheGian(f);
+  $('tile').hidden = !co; if (co) $('tile').textContent = bop(f) < 1 ? 'Hình bị lùn? Trả về gốc' : 'Hình bị giãn? Chỉnh lại';
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
@@ -314,6 +330,7 @@ function show() {
   $('them1').textContent = nguoi ? 'Thoát' : `+${n - 1}`; $('them1').setAttribute('aria-label', nguoi ? 'Thoát, về chỗ đang lướt' : `Xem thêm ${n - 1} hình của ${o?.o}`);
   if (o?.o) $('ai').href = `https://www.instagram.com/${encodeURIComponent(o.o)}/`; else $('ai').removeAttribute('href');
   if (!o) {
+    $('tile').hidden = true;
     for (const f of frames.values()) f.box.classList.remove('hien');
     if (cho2) note('Đang đợi', cho2, 'thu');
     else if (ready.length + testing.size) note('Đang tìm hình xem được…');
@@ -346,7 +363,12 @@ function place() {
   $('cho').hidden = !!sau(); $('cho').style.top = goc() + H + 'px'; $('cho').style.height = H + 'px';
   $('dai').style.height = goc() + 2 * H + 'px';
   if (!keo) $('cuon').scrollTop = goc();
+  nutTile();
 }
+$('tile').onclick = () => {
+  const c = trail[at]; doi.has(c) ? doi.delete(c) : doi.add(c);
+  set('vu-tile', JSON.stringify([...doi].slice(-500))); place();
+};
 let keo = false, hen = 0;
 function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang hình, chưa tới thì trả về
   const H = $('san').clientHeight, d = $('cuon').scrollTop - goc();
