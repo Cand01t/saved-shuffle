@@ -1,99 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#17211f">
-<title>Saved shuffle</title>
+<meta name="theme-color" content="#3b0a0c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Hit It</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#17211f;--panel:#22302d;--ink:#f3f1e9;--soft:#a9b8b2;--hot:#ff7a59}
-*{box-sizing:border-box;min-width:0}
+/* Số đo, cỡ chữ, bo góc, đầu trang và thanh tab theo app Ăn Zì; màu theo logo Hit It. */
+:root{--bg:#fbf0ef;--bg2:#fddcd9;--card:#fff;--field:#fdf5f4;--ink:#3b0a0c;--mute:#7d5c5c;--line:#efd9d7;--btn:#f4524d;--btnhi:#ff726c;--btnink:#2a0506;--pri:#b3211f;--shadow:0 1px 0 rgba(59,10,12,.04),0 6px 18px -8px rgba(59,10,12,.2);--sans:"Be Vietnam Pro",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#140909;--bg2:#3a1212;--card:#221212;--field:#1a0d0d;--ink:#f8e6e5;--mute:#bd9b99;--line:#452524;--pri:#ff9d97;--shadow:0 0 0 1px rgba(255,255,255,.02)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
-button,select,textarea,.btn{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--panel);min-height:44px;padding:10px 14px}
-button,.btn{cursor:pointer;text-decoration:none;text-align:center}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.hot{background:var(--hot);color:#2a0f07;font-weight:700}
-header{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;max-width:560px;width:100%;margin:auto;margin-block:0}
-header select{flex:1}
-main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:0 16px 16px}
-h1{font-size:34px;line-height:1.08;margin:28px 0 10px}
-p{color:var(--soft)}
-#menu{display:flex;gap:8px;max-width:560px;width:100%;margin:0 auto;padding:0 16px 10px}#menu button{flex:1}
-#google{min-height:44px;color-scheme:light}
-#frame{width:100%;height:640px;border:0;border-radius:14px;background:#fff;display:block}
-#meta{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px;padding:2px 2px 10px}
-#meta span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meta span:last-child{flex:none}
-footer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-footer div{max-width:528px;margin:auto;display:flex;gap:8px}
-#next{flex:1}
-#msg{min-height:1.5em;color:var(--ink)}
+html{background:var(--bg)}
+body{margin:0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:var(--ink);font:15px/1.45 var(--sans);background:radial-gradient(120% 60% at 100% -10%,var(--bg2) 0%,transparent 60%),var(--bg);font-variant-numeric:tabular-nums}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+header{background:#3b0a0c;color:#fff;padding:12px 16px 14px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:480px;margin:0 auto}
+header h1{font:italic 800 17px/1.1 var(--sans);letter-spacing:-.01em;margin:0}
+#dem{font-size:12px;color:#f3c5c2}
+.wrap{flex:1 0 auto;width:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:14px 16px calc(150px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.tot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;min-height:22px;margin-bottom:12px}
+#ai{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{border:0;background:none;color:var(--pri);font:600 13px var(--sans);padding:8px 0;margin:-8px 0;text-decoration:none;flex:none}
+#khung{display:block;width:100%;height:600px;border:0;border-radius:12px;background:#fff}
+.trong{padding:14px 0;margin:0;color:var(--mute);font-size:13px}
+.foot{text-align:center;font-size:12px;color:var(--mute);margin:auto 0 0;padding-top:24px;line-height:1.9}
+.foot .lnk{font-size:12px;margin:0}
+#nut{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;background:var(--card);border-top:1px dashed var(--line);padding:10px 16px}
+#nut div{display:flex;gap:10px;max-width:448px;margin:0 auto}
+.save{flex:1;border-radius:16px;padding:12px 14px;min-height:48px;border:1px solid var(--btn);background:var(--btn);color:var(--btnink);font:700 16.5px var(--sans);transition:transform .12s,background .15s}
+.save:active{transform:scale(.97);background:var(--btnhi)}
+.save.ghost{flex:none;background:transparent;border-color:var(--line);color:var(--ink);font-size:14.5px}
+.save.xoa{color:var(--pri);border-color:var(--pri)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{height:62px;border:0;border-top:3px solid transparent;background:none;color:var(--mute);font:600 11px var(--sans);padding:1px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:color .15s}
+.tabbar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabbar [aria-pressed=true]{color:var(--ink);border-top-color:var(--btn)}
+.tabbar [aria-pressed=true] svg{stroke:var(--btn)}
+#toast{position:fixed;bottom:calc(142px + env(safe-area-inset-bottom));left:14px;right:14px;margin:0 auto;max-width:452px;z-index:9;background:#3b0a0c;color:#fff;border-radius:14px;padding:12px 14px;font:500 14px/1.4 var(--sans);display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55)}
+#toast button{border:0;background:none;color:#ffc4c0;font:700 14px var(--sans);padding:6px 2px 6px 8px;flex:none}
+@media(prefers-color-scheme:dark){#toast{background:#f8e6e5;color:#3b0a0c}#toast button{color:#b3211f}}
+#cua{position:fixed;inset:0;z-index:50;background:#f4524d;color:#2a0506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:14px}
+#cua strong{font:600 24px var(--sans)}
+#cua .save{flex:none;background:#3b0a0c;border-color:#3b0a0c;color:#fff}
+#nutGG{color-scheme:light}
 </style>
 </head>
 <body>
-<main id="login">
-  <h1>Saved shuffle</h1>
-  <p id="msg" role="status">Opening…</p>
-  <div id="google" hidden></div>
-  <button id="retry" class="hot" hidden>Try again</button>
-</main>
+<div id="cua"><img src="icon-512.png" alt="" width="96" height="96"><strong>Hit It</strong><span id="msg" role="status">Đang mở…</span><div id="nutGG" hidden></div><button class="save" id="lai" hidden>Thử lại</button></div>
 
-<header id="bar" hidden>
-  <select id="filter" aria-label="Which saved posts to shuffle"></select>
-  <button id="manage" aria-expanded="false">Menu</button>
-</header>
-<div id="menu" hidden>
-  <button id="unhide">Restore hidden posts</button>
-  <button id="signout">Sign out</button>
-</div>
-
-<main id="view" hidden>
-  <div id="meta"><span id="where"></span><span id="count"></span></div>
-  <iframe id="frame" title="Saved Instagram post" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
-  <p id="empty" hidden>Nothing left to show here. Pick another filter, or restore hidden posts from the menu.</p>
+<header><div class="top"><h1>Hit It</h1><span id="dem"></span></div></header>
+<main class="wrap">
+  <div class="card">
+    <div class="tot"><span id="ai"></span><a class="lnk" id="mo" target="_blank" rel="noopener">Mở Instagram</a></div>
+    <iframe id="khung" title="Bài Instagram đã lưu" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <p class="trong" id="trong" hidden>Không còn bài nào ở mục này.</p>
+  </div>
+  <footer class="foot">Đặng Đăng Trường · v2.0.0 · <button class="lnk" id="ra">Đăng xuất</button></footer>
 </main>
-<footer id="foot" hidden><div>
-  <button id="prev" aria-label="Previous post">Back</button>
-  <button id="hide">Hide</button>
-  <a class="btn" id="open" target="_blank" rel="noopener">Open</a>
-  <button id="next" class="hot">Next random</button>
-</div></footer>
+<div id="nut"><div><button class="save ghost" id="lui">Lùi</button><button class="save ghost xoa" id="xoa">Xóa</button><button class="save" id="tiep">Bài khác</button></div></div>
+<nav class="tabbar" aria-label="Loại bài">
+  <button data-loc="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.200 3.500-2.800M13 9.800C13.800 8.200 14.800 7 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>Tất cả</button>
+  <button data-loc="p"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Bài viết</button>
+  <button data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
+</nav>
+<div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-// items: code -> {k:'p'|'reel', o:account}
-let items = new Map(), seen = new Set(), hidden = new Set(), filter = 'all', trail = [], at = -1, db = null;
-const say = t => $('msg').textContent = t;
+// items: mã bài -> {k:'p'|'reel', o:tài khoản}. queue: bài đã bấm Xóa nhưng máy chủ chưa ghi. gone: máy chủ đã ghi.
+let items = new Map(), seen = new Set(), queue = new Set(), gone = new Set(), loc = 'all', trail = [], at = -1, db = null;
 
-/* ---------- storage on this device ---------- */
+/* ---------- Lưu trên máy ---------- */
 const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) });
 const store = (name, mode) => db.transaction(name, mode).objectStore(name);
 const mark = (name, code) => { try { if (db) store(name, 'readwrite').put(1, code) } catch {} };
 const wipe = name => { try { if (db) store(name, 'readwrite').clear() } catch {} };
 const get = k => { try { return localStorage.getItem(k) } catch { return null } };
 const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} };
+const unmark = (name, code) => { try { if (db) store(name, 'readwrite').delete(code) } catch {} };
 async function openDb() {
   try {
-    const r = indexedDB.open('saved-shuffle', 1);
-    r.onupgradeneeded = () => { for (const n of ['list', 'seen', 'hidden']) r.result.createObjectStore(n) };
+    const r = indexedDB.open('saved-shuffle', 2);
+    r.onupgradeneeded = () => { for (const n of ['list', 'seen', 'hidden', 'queue', 'gone']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n) };
     db = await done(r);
-    seen = new Set(await done(store('seen').getAllKeys()));
-    hidden = new Set(await done(store('hidden').getAllKeys()));
+    db.onversionchange = () => db.close();
+    const keys = n => done(store(n).getAllKeys());
+    seen = new Set(await keys('seen')); queue = new Set(await keys('queue')); gone = new Set(await keys('gone'));
+    for (const c of await keys('hidden')) { queue.add(c); mark('queue', c) } // bài đã ẩn ở bản trước cũng xóa luôn
+    wipe('hidden');
   } catch {}
 }
 
-/* ---------- Google sign-in and the private list ---------- */
+/* ---------- Đăng nhập Google và tải danh sách ---------- */
 const API = 'https://script.google.com/macros/s/AKfycbyfG4jBr0VDE4loNWJWWE6ALb8B6cHE2eQ9fNON70Sf7-4cOWieZNNY46GTfqD0ZX5d/exec';
 const CLIENT = '417472649909-md591neu9olhb9sfckjueih2s83qr1at.apps.googleusercontent.com';
 let idToken = null, gsi = null;
-function lock(text, how) { // how: 'login' shows Google's button, 'retry' shows Try again
-  screen(false); $('frame').removeAttribute('src'); say(text);
-  $('google').hidden = how !== 'login'; $('retry').hidden = how !== 'retry';
+function lock(text, how) { // how: 'login' hiện nút Google, 'retry' hiện nút Thử lại
+  $('cua').hidden = false; $('khung').removeAttribute('src'); $('msg').textContent = text; toast();
+  $('nutGG').hidden = how !== 'login'; $('lai').hidden = how !== 'retry';
 }
 async function login(text) {
   set('ss-session', null); lock(text, 'login');
@@ -103,9 +118,9 @@ async function login(text) {
     document.head.append(s);
   }).then(() => {
     google.accounts.id.initialize({client_id: CLIENT, callback: r => { idToken = r.credential; start() }});
-    google.accounts.id.renderButton($('google'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'en'});
+    google.accounts.id.renderButton($('nutGG'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi'});
   });
-  try { await gsi } catch { lock('Could not reach Google. Check your connection.', 'retry') }
+  try { await gsi } catch { lock('Không kết nối được Google. Kiểm tra mạng rồi thử lại.', 'retry') }
 }
 async function call(fn, ...args) {
   const session = get('ss-session');
@@ -125,45 +140,50 @@ async function unpack(b64) {
     if (m) items.set(m[1], {k: m[2] === '.' ? 'p' : 'reel', o: owners[parseInt(m[3], 36)] || ''});
   }
 }
-async function forget() { items = new Map(); trail = []; at = -1; wipe('list') }
+const dropGone = () => { for (const s of [gone, queue]) for (const c of s) items.delete(c) };
+async function forget() { items = new Map(); trail = []; at = -1; gone.clear(); wipe('list'); wipe('gone'); set('ss-gone', null) }
 async function start() {
-  if (!get('ss-session') && !idToken) { await forget(); return login('Sign in to continue.') }
+  if (!get('ss-session') && !idToken) { await forget(); return login('Đăng nhập bằng tài khoản Google của bạn để tiếp tục') }
   let have = null;
   try { have = await done(store('list').get('packed')) } catch {}
-  if (have && get('ss-session')) { // open at once, then check the sign-in and look for a newer list
-    if (!items.size) await unpack(have.data);
-    shuffle();
-  } else { have = null; lock('Loading your list…') }
+  if (have && get('ss-session')) { // mở ngay, rồi mới kiểm tra đăng nhập và danh sách mới
+    if (!items.size) { await unpack(have.data); dropGone() }
+    open();
+  } else { have = null; lock('Đang tải danh sách…') }
   try {
-    const info = await call('igInfo');
-    if (have?.v === info.v) return;
-    const parts = await Promise.all(Array.from({length: info.parts}, (_, i) => call('igPart', i)));
-    const data = parts.join('');
-    await unpack(data);
-    if (items.size !== info.count) throw Error('The list arrived incomplete.');
-    try { store('list', 'readwrite').clear(); await done(store('list', 'readwrite').put({v: info.v, data}, 'packed')); navigator.storage?.persist?.() } catch {}
-    if (!have) { trail = []; at = -1; shuffle() }
+    const known = Number(get('ss-gone')) || 0, info = await call('igInfo', gone.size >= known ? known : 0);
+    for (const c of info.gone) { gone.add(c); mark('gone', c) }
+    set('ss-gone', String(info.n));
+    if (have?.v !== info.v) {
+      const data = (await Promise.all(Array.from({length: info.parts}, (_, i) => call('igPart', i)))).join('');
+      await unpack(data);
+      if (items.size !== info.count) throw Error('Danh sách tải về bị thiếu.');
+      try { store('list', 'readwrite').clear(); await done(store('list', 'readwrite').put({v: info.v, data}, 'packed')); navigator.storage?.persist?.() } catch {}
+    }
+    dropGone();
+    if (!have) { trail = []; at = -1; open() } else count();
+    flush();
   } catch (e) {
     if (e.code === 'auth' || e.code === 'cam') {
       idToken = null; await forget();
-      return login(e.code === 'cam' ? 'That Google account cannot open this app. Use another one.' : 'Please sign in again.');
+      return login(e.code === 'cam' ? 'Tài khoản Google này không mở được app. Hãy chọn tài khoản khác.' : 'Cần đăng nhập lại.');
     }
-    if (!have) lock('Could not load your list. Check your connection.', 'retry'); // with a saved copy, keep going offline
+    if (!have) lock('Không tải được danh sách. Kiểm tra mạng rồi thử lại.', 'retry'); // đã có bản lưu thì vẫn dùng tiếp
   }
 }
-$('retry').onclick = () => start();
-$('signout').onclick = async () => {
+$('lai').onclick = () => start();
+$('ra').onclick = async () => {
+  undo = null; await flush();
   idToken = null; set('ss-session', null); try { google.accounts.id.disableAutoSelect() } catch {}
-  await forget(); login('Signed out.');
+  await forget(); login('Đã đăng xuất.');
 };
 
-/* ---------- shuffling ---------- */
-const matches = o => filter === 'all' || o.k === filter;
-const pool = () => { const out = []; for (const [c, o] of items) if (!hidden.has(c) && matches(o)) out.push(c); return out };
+/* ---------- Chọn ngẫu nhiên ---------- */
+const pool = () => { const out = []; for (const [c, o] of items) if (loc === 'all' || o.k === loc) out.push(c); return out };
 function pick() {
   const all = pool(); if (!all.length) return null;
   let left = all.filter(c => !seen.has(c));
-  if (!left.length) { // everything shown once: start a new round
+  if (!left.length) { // xem hết thì bắt đầu vòng mới
     const now = trail[at];
     for (const c of all) seen.delete(c);
     wipe('seen'); for (const c of seen) mark('seen', c);
@@ -173,21 +193,22 @@ function pick() {
   seen.add(code); mark('seen', code);
   return code;
 }
+function count() {
+  const all = pool(); let n = 0; for (const c of all) if (seen.has(c)) n++;
+  $('dem').textContent = `${n.toLocaleString('vi')} / ${all.length.toLocaleString('vi')} đã xem`;
+}
 function show() {
   const code = trail[at], o = code && items.get(code);
-  $('frame').hidden = !o; $('empty').hidden = !!o;
-  for (const id of ['hide', 'next']) $(id).disabled = !o;
-  $('open').hidden = !o; $('prev').disabled = at < 1;
-  const all = pool();
-  let n = 0; for (const c of all) if (seen.has(c)) n++;
-  $('count').textContent = `${n.toLocaleString()} of ${all.length.toLocaleString()} seen`;
-  $('where').textContent = o ? o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Post' : '';
+  $('khung').hidden = $('mo').hidden = !o; $('trong').hidden = !!o;
+  $('xoa').disabled = $('tiep').disabled = !o; $('lui').disabled = at < 1;
+  $('ai').textContent = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Bài viết') : '';
+  count();
   if (!o) return;
-  $('open').href = `https://www.instagram.com/p/${code}/`;
-  // A fresh iframe each time keeps the phone's back button from stepping through embeds.
-  const f = $('frame').cloneNode(); f.style.height = '';
+  $('mo').href = `https://www.instagram.com/p/${code}/`;
+  // Thay khung mới mỗi lần để nút quay lại của điện thoại không lùi trong khung.
+  const f = $('khung').cloneNode(); f.style.height = '';
   f.src = `https://www.instagram.com/p/${code}/embed/`;
-  $('frame').replaceWith(f);
+  $('khung').replaceWith(f);
   scrollTo(0, 0);
 }
 function next() {
@@ -195,41 +216,60 @@ function next() {
   else { const c = pick(); if (c) { trail.push(c); at = trail.length - 1 } else { trail = []; at = -1 } }
   show();
 }
-$('next').onclick = next;
-$('prev').onclick = () => { if (at > 0) { at--; show() } };
-$('hide').onclick = () => {
-  const c = trail[at]; if (!c) return;
-  hidden.add(c); mark('hidden', c);
-  trail = trail.filter((x, i) => { if (x === c && i <= at) at--; return x !== c });
-  next();
+$('tiep').onclick = next;
+$('lui').onclick = () => { if (at > 0) { at--; show() } };
+
+/* ---------- Xóa vĩnh viễn ---------- */
+let undo = null, timer = 0, sending = null;
+function toast(text, canUndo) {
+  clearTimeout(timer); $('toast').hidden = !text; if (!text) return;
+  $('toast').firstChild.textContent = text; $('toast').lastChild.hidden = !canUndo;
+  timer = setTimeout(() => { undo = null; toast(); flush() }, 5000);
+}
+async function flush() { // gửi các bài chờ xóa lên máy chủ, trừ bài còn đang cho hoàn tác
+  if (sending) return sending;
+  const codes = [...queue].filter(c => c !== undo?.code).slice(0, 200);
+  if (!codes.length || !get('ss-session')) return;
+  sending = call('igDel', codes).then(() => {
+    for (const c of codes) { gone.add(c); mark('gone', c); queue.delete(c); unmark('queue', c); seen.delete(c); unmark('seen', c) }
+    return true;
+  }, () => false); // mất mạng thì giữ lại, lần mở sau gửi tiếp
+  const ok = await sending; sending = null;
+  if (ok) return flush();
+}
+$('xoa').onclick = () => {
+  const code = trail[at]; if (!code) return;
+  undo = {code, item: items.get(code)};
+  queue.add(code); mark('queue', code); items.delete(code);
+  trail = trail.filter((x, i) => { if (x === code && i <= at) at--; return x !== code });
+  next(); toast('Đã xóa vĩnh viễn', true); flush();
 };
-addEventListener('message', e => { // Instagram's embed reports its own height
-  if (e.origin !== 'https://www.instagram.com' || e.source !== $('frame').contentWindow) return;
+$('toast').lastChild.onclick = () => {
+  if (!undo) return;
+  const {code, item} = undo; undo = null;
+  queue.delete(code); unmark('queue', code); items.set(code, item);
+  trail.splice(Math.max(at, 0), 0, code); at = Math.max(at, 0);
+  toast(); show();
+};
+
+addEventListener('message', e => { // khung Instagram tự báo chiều cao
+  if (e.origin !== 'https://www.instagram.com' || e.source !== $('khung').contentWindow) return;
   try {
     const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data, h = m?.details?.height;
-    if (m?.type === 'MEASURE' && h > 100 && h < 5000) $('frame').style.height = h + 'px';
+    if (m?.type === 'MEASURE' && h > 100 && h < 5000) $('khung').style.height = h + 'px';
   } catch {}
 });
 
-/* ---------- screens ---------- */
-function drawFilter() {
-  const opts = [['all', 'All saved'], ['p', 'Posts'], ['reel', 'Reels']];
-  if (!opts.some(o => o[0] === filter)) filter = 'all';
-  $('filter').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === filter)));
-}
-function menu(open) { $('menu').hidden = !open; $('manage').setAttribute('aria-expanded', open); $('unhide').disabled = !hidden.size }
-function screen(v) { $('login').hidden = v; for (const id of ['view', 'bar', 'foot']) $(id).hidden = !v; menu(false) }
-function shuffle() { drawFilter(); screen(true); at < 0 ? next() : show() }
-$('filter').onchange = e => { filter = e.target.value; set('ss-filter', filter); trail = []; at = -1; next() };
-$('manage').onclick = () => menu($('menu').hidden);
-$('unhide').onclick = () => { hidden.clear(); wipe('hidden'); menu(false); at < 0 ? next() : show() };
+function open() { $('cua').hidden = true; if (at < 0) next(); else if (!$('khung').src) show() }
+function tabs() { for (const b of document.querySelectorAll('[data-loc]')) b.setAttribute('aria-pressed', b.dataset.loc === loc) }
+for (const b of document.querySelectorAll('[data-loc]')) b.onclick = () => { loc = b.dataset.loc; set('ss-filter', loc); tabs(); trail = []; at = -1; next() };
 addEventListener('keydown', e => {
-  if ($('view').hidden || /SELECT/.test(e.target.tagName)) return;
-  if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') $('prev').click();
+  if (!$('cua').hidden) return;
+  if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') $('lui').click();
 });
-filter = get('ss-filter') || 'all';
-for (const k of ['saved-shuffle-v1', 'saved-shuffle-filter']) set(k, null); // left by earlier versions
-openDb().then(start);
+loc = ['p', 'reel'].includes(get('ss-filter')) ? get('ss-filter') : 'all';
+tabs(); openDb().then(start);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 }
 </script>
 </body>
