@@ -23,6 +23,45 @@
   });
   document.addEventListener('visibilitychange', chay);
 
+  // Một hình kèm nhạc: Instagram gói thành video nhưng mọi khung hình đều như nhau.
+  // Bước 1 đọc mục lục mp4 (64 KB): video đứng yên thì các khung phụ gần như rỗng. Bước 2, chỉ khi nghi ngờ, so pixel ở 7 thời điểm.
+  const nhe = async u => {
+    let n = 65536, b, m;
+    for (let lan = 0; !m; lan++) {
+      if (lan > 2 || n > 1e6) return false;
+      b = new DataView(await (await fetch(u, {headers: {Range: `bytes=0-${n - 1}`}})).arrayBuffer());
+      for (let p = 0; p + 8 <= b.byteLength;) { const s = b.getUint32(p); if (s < 8) return false; if (b.getUint32(p + 4) === 0x6d6f6f76) { m = [p + 8, p + s]; break } p += s }
+      if (!m) return false;
+      if (m[1] > b.byteLength) { if (b.byteLength < n) return false; n = m[1]; m = 0 }
+    }
+    const con = ([a, e]) => { const o = []; while (a + 8 <= e) { const s = b.getUint32(a); if (s < 8) break; o.push([String.fromCharCode(...[4, 5, 6, 7].map(i => b.getUint8(a + i))), [a + 8, a + s]]); a += s } return o };
+    const tim = (x, ...k) => { for (const t of k) { x = con(x).find(c => c[0] === t)?.[1]; if (!x) return } return x[0] };
+    for (const [t, x] of con(m)) {
+      if (t !== 'trak' || b.getUint32(tim(x, 'mdia', 'hdlr') + 8) !== 0x76696465) continue;
+      const z = tim(x, 'mdia', 'minf', 'stbl', 'stsz'), k = tim(x, 'mdia', 'minf', 'stbl', 'stss'), chinh = new Set(), C = [], P = [];
+      if (!z || !k || b.getUint32(z + 4)) return false;
+      for (let i = 0, c = b.getUint32(k + 4); i < c; i++) chinh.add(b.getUint32(k + 8 + 4 * i) - 1);
+      for (let i = 0, c = b.getUint32(z + 8); i < c; i++) (chinh.has(i) ? C : P).push(b.getUint32(z + 12 + 4 * i));
+      return P.length > 9 && P.sort((a, b) => a - b)[Math.floor(P.length * .9)] < .05 * C.reduce((a, b) => a + b, 0) / C.length;
+    }
+    return false;
+  };
+  const motHinh = async u => {
+    if (!await nhe(u)) return false;
+    const v = document.createElement('video'), c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); let goc;
+    try {
+      v.crossOrigin = 'anonymous'; v.muted = true; v.preload = 'auto'; v.src = u; c.width = 90; c.height = 160;
+      await new Promise((o, l) => { v.onloadeddata = o; v.onerror = l });
+      for (const q of [.05, .2, .35, .5, .65, .8, .95]) {
+        await new Promise((o, l) => { v.onseeked = o; v.onerror = l; v.currentTime = v.duration * q });
+        x.drawImage(v, 0, 0, 90, 160); const d = x.getImageData(0, 0, 90, 160).data; if (!goc) { goc = d; continue }
+        let khac = 0; for (let j = 1; j < d.length; j += 4) if (Math.abs(d[j] - goc[j]) > 24) khac++;
+        if (khac > 14400 * .02) return false;
+      }
+      return true;
+    } finally { v.removeAttribute('src'); v.load() }
+  };
+
   const rong = x => x.getBoundingClientRect().width > innerWidth * .6;
   const xem = () => {
     if (done || !document.body) return;
@@ -44,7 +83,9 @@
       v.pause = () => {}; // trình phát của Instagram đôi khi tự dừng video vừa chạy: bỏ qua
       v.addEventListener('pause', () => setTimeout(() => { if (want && !tam && v.paused && !v.ended) chay() }, 200));
       v.addEventListener('playing', () => { if (!san) { san = true; say('san') } });
-      say('video', {r}); chay(); return moiSan();
+      // Quá 3,5 giây chưa kết luận được thì cứ coi là reel.
+      Promise.race([motHinh(v.currentSrc || v.src).catch(() => false), new Promise(o => setTimeout(o, 3500))]).then(tinh => { say('video', {r, tinh: !!tinh}); chay(); moiSan() });
+      return;
     }
     if ((loai === 'GraphImage' || nhieu && document.querySelector('li')) && i && i.srcset && document.readyState === 'complete') { // đợi giao diện Instagram nạp xong, đo sớm sẽ sai tỉ lệ
       const b = i.getBoundingClientRect(), keo = !nhieu && getComputedStyle(i).objectFit === 'fill';
