@@ -7,7 +7,7 @@
   const css = t => { const s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).append(s) };
   const im = v => { if (!v.muted) v.muted = true; if (v.volume) v.volume = 0 };
   for (const n of ['play', 'playing', 'volumechange']) document.addEventListener(n, e => im(e.target), true);
-  document.addEventListener('ended', e => { e.target.currentTime = 0; e.target.play().catch(() => {}) }, true);
+  document.addEventListener('ended', e => { if (e.target === vid && want) say('het'); e.target.currentTime = 0; e.target.play().catch(() => {}) }, true);
 
   let vid = null, want = false, done = false, moi = false, san = false, tam = false; // tam: người dùng chạm để dừng
   const nghi = () => HTMLMediaElement.prototype.pause.call(vid);
@@ -80,6 +80,7 @@
       // Video chiếm trọn khung, giữ đúng tỉ lệ gốc.
       css('html,body{overflow:hidden!important;height:100%!important;background:#000!important}video{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:2147483647!important;background:#000!important}');
       v.addEventListener('click', e => { e.stopPropagation(); tam = !v.paused; tam ? nghi() : go() }, true);
+      v.loop = false; // để đếm được từng lượt phát
       v.pause = () => {}; // trình phát của Instagram đôi khi tự dừng video vừa chạy: bỏ qua
       v.addEventListener('pause', () => setTimeout(() => { if (want && !tam && v.paused && !v.ended) chay() }, 200));
       v.addEventListener('playing', () => { if (!san) { san = true; say('san') } });

@@ -88,7 +88,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.4.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.6.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -273,6 +273,7 @@ function make(code) {
     };
     f.on = m => {
       if (m.vu === 'san') { f.san = true; return phat() }
+      if (m.vu === 'het') { f.lan = (f.lan || 0) + 1; return tuCuon(f) }
       if (m.vu) {
         if (!APP || f.tin) return;
         if (m.vu === 'blocked' || m.vu === 'watch') { clearTimeout(t); return ok(m.vu === 'watch' ? 'watch' : 'bad') }
@@ -319,7 +320,7 @@ function phat() {
   const xem = den || trail[at], gui = (f, x) => f.el.contentWindow.postMessage(x, 'https://www.instagram.com');
   for (const f of frames.values()) {
     const c = f.code === xem && !waiting && $('cua').hidden;
-    if (f.tin?.vu === 'video' && f.chay !== c) { f.chay = c; gui(f, {vuChay: c}) }
+    if (f.tin?.vu === 'video' && f.chay !== c) { f.chay = c; f.lan = 0; gui(f, {vuChay: c}) }
   }
   if (waiting || !$('cua').hidden) return;
   for (const c of [trail[at], ...trail.slice(at + 1), ...ready].slice(0, 3)) {
@@ -327,6 +328,11 @@ function phat() {
     if (!f.chay && !f.moi) { f.moi = true; gui(f, {vuMoi: true}) }
     if (!f.san) break;
   }
+}
+// Tab Reels: phát đủ 3 lượt thì tự sang reel kế. Đang chạm, đang mở hộp thông tin hoặc chưa có reel kế thì cứ lặp, hết lượt sau thử lại.
+function tuCuon(f) {
+  if (f.lan < 3 || loc !== 'reel' || f.code !== trail[at] || keo || cham1 || waiting || !sau() || $('hop').open || !$('cua').hidden) return;
+  $('cuon').scrollTo({top: goc() + $('san').clientHeight, behavior: 'smooth'});
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
@@ -440,7 +446,8 @@ $('tile').onclick = () => {
   const c = trail[at]; doi.has(c) ? doi.delete(c) : doi.add(c);
   set('vu-tile', JSON.stringify([...doi].slice(-500))); place();
 };
-let keo = false, hen = 0;
+let keo = false, hen = 0, cham1 = false;
+for (const [n, x] of [['touchstart', true], ['touchend', false], ['touchcancel', false]]) $('cuon').addEventListener(n, () => { cham1 = x }, {passive: true});
 function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang hình, chưa tới thì trả về
   const H = $('san').clientHeight, d = $('cuon').scrollTop - goc();
   if (Math.abs(d) < 2) { keo = false; den = ''; return place() }
