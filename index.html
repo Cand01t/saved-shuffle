@@ -89,7 +89,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.11.2</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.12.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -282,9 +282,10 @@ function fill() {
   }
 }
 async function test(code, mine) {
-  const f = make(code), res = await f.done;
+  const f = make(code); let res = await f.done;
   if (mine !== run) return;
   testing.delete(code);
+  if (res === 'ok' && items.get(code)?.k === 'p' && cao(f) / f.w < .97) res = 'bad'; // hình ngang: bỏ và xóa như hình không xem được
   if (res === 'ok' && items.has(code)) {
     // Có hình hiện được nghĩa là Instagram đang chạy tốt, lúc này mới xóa hẳn các hình không xem được vừa gặp.
     for (const [c] of bad) { queue.add(c); mark('queue', c) }
