@@ -6,9 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#3b0a0c">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-512.png">
 <title>Very Useful</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
 <style>
@@ -89,7 +87,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.0.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.1.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -181,9 +179,14 @@ async function start() {
     open();
   } else { have = null; lock('Đang tải danh sách…') }
   try {
-    const known = Number(get('ss-gone')) || 0, info = await call('igInfo', gone.size >= known ? known : 0);
+    const known = Number(get('ss-gone')) || 0; let info = await call('igInfo', gone.size >= known ? known : 0);
+    const nap = info.dot && get('ss-dot') !== String(info.dot); // máy chủ vừa nạp lại danh sách gốc: bỏ hết dấu xóa cũ trên máy
+    if (nap) {
+      undo = null; gone.clear(); queue.clear(); wipe('gone'); wipe('queue'); info = await call('igInfo', 0);
+      if (have?.v === info.v) await unpack(have.data);
+    }
     for (const c of info.gone) { gone.add(c); mark('gone', c) }
-    set('ss-gone', String(info.n));
+    set('ss-gone', String(info.n)); if (nap) set('ss-dot', String(info.dot));
     if (have?.v !== info.v) {
       const data = (await Promise.all(Array.from({length: info.parts}, (_, i) => call('igPart', i)))).join('');
       await unpack(data);
@@ -207,9 +210,9 @@ function choApp(ma) {
   sauLogin = async () => {
     lock('Đang kiểm tra…');
     try {
-      await call('igInfo', 0);
+      await call('igInfo', 0); const phien = get('ss-session'); set('ss-session', null); // không giữ phiên lại trong trình duyệt
       lock('Đăng nhập xong.', 'van'); $('van').textContent = 'Về app Very Useful';
-      $('van').onclick = () => { location.href = `intent://login?state=${ma}&s=${encodeURIComponent(get('ss-session'))}#Intent;scheme=veryuseful;package=com.danggg.veryuseful;end` };
+      $('van').onclick = () => { location.href = `intent://login?state=${ma}&s=${encodeURIComponent(phien)}#Intent;scheme=veryuseful;package=com.danggg.veryuseful;end` };
     } catch (e) { idToken = null; login(e.code === 'cam' ? 'Tài khoản Google này không mở được app. Hãy chọn tài khoản khác.' : 'Chưa đăng nhập được. Hãy thử lại.') }
   };
   login(loi);
@@ -553,11 +556,15 @@ document.addEventListener('visibilitychange', () => {
   else if (!APP && mo && tAn && Date.now() - tAn > 60000 && !dangQuet) { mo = false; moKhoa(true, () => items.size ? open() : start()) }
 });
 async function batDau() {
+  const ma = new URLSearchParams(location.search).get('app');
+  if (!APP) { // trình duyệt chỉ còn dùng để đăng nhập cho app Android; dọn dữ liệu của bản web cũ
+    for (const k of ['ss-session', 'ss-gone', 'ss-dot', 'vu-gan', 'vu-tile', 'vu-khoa']) set(k, null);
+    try { indexedDB.deleteDatabase('saved-shuffle') } catch {}
+    return /^[\w-]{16,64}$/.test(ma || '') ? choApp(ma) : lock('Chỉ dùng được trong app Android.');
+  }
   let bo = 0; try { bo = Number(sessionStorage.getItem('vu-mo')); sessionStorage.removeItem('vu-mo') } catch {}
   if (get('vu-khoa') && Date.now() - bo < 15000) mo = true; // vừa kéo để tải lại thì không bắt quét nữa
   await openDb();
-  const ma = new URLSearchParams(location.search).get('app');
-  if (!APP && /^[\w-]{16,64}$/.test(ma || '')) return choApp(ma);
   if (get('vu-khoa') && !mo) moKhoa(true, start); else start();
 }
 function open() {
