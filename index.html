@@ -22,7 +22,9 @@ body{margin:0;display:flex;flex-direction:column;color:var(--ink);font:15px/1.45
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-body{height:100dvh;overflow:hidden}
+/* Ghim thẳng vào bốn cạnh màn hình, không dựa vào số đo chiều cao (có thể sai sau khi đổi app). */
+body{position:fixed;inset:0;overflow:hidden}
+header,#nut{position:relative;z-index:3}
 header{flex:none;background:#3b0a0c;color:#fff;padding:12px 16px}
 header :focus-visible{outline-color:#ff9d97}
 header .top{display:flex;align-items:center;gap:12px;max-width:480px;margin:0 auto}
@@ -87,7 +89,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.11.1</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.11.2</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -391,7 +393,12 @@ dau.addEventListener('touchmove', e => {
   dy = Math.max(0, Math.min(120, (e.touches[0].clientY - y0) / 1.5));
   $('san').style.transform = dy ? `translateY(${dy}px)` : ''; $('ai').textContent = dy > 60 ? 'Thả ra để tải lại' : dy > 10 ? 'Kéo xuống để tải lại' : ten;
 }, {passive: true});
-for (const n of ['touchend', 'touchcancel']) dau.addEventListener(n, () => { if (dy > 60) return taiLai(); dy = 0; $('san').style.transform = ''; $('ai').textContent = ten });
+const thaKeo = () => { dy = 0; $('san').style.transform = ''; $('ai').textContent = ten };
+dau.addEventListener('touchend', () => dy > 60 ? taiLai() : thaKeo());
+dau.addEventListener('touchcancel', thaKeo); // máy giành mất thao tác (kéo thanh thông báo): trả về chỗ cũ, không tải lại
+// Quay lại app: dựng lại bố cục vài lần, vì máy có thể báo cỡ màn hình đúng trễ một chút.
+function dungLai() { if (document.hidden) return; thaKeo(); for (const t of [0, 150, 600]) setTimeout(place, t) }
+document.addEventListener('visibilitychange', dungLai); addEventListener('pageshow', dungLai);
 $('cuon').addEventListener('scroll', () => {
   keo = Math.abs($('cuon').scrollTop - goc()) >= 2;
   if (!('onscrollend' in window)) { clearTimeout(hen); hen = setTimeout(dung, 140) }
