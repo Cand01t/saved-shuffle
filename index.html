@@ -89,7 +89,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v2.12.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.0.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -98,6 +98,10 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 const $ = id => document.getElementById(id);
 // items: mã bài -> {k:'p'|'reel', o:tài khoản}. queue: bài đã bấm Xóa nhưng máy chủ chưa ghi. gone: máy chủ đã ghi.
 let items = new Map(), queue = new Set(), gone = new Set(), loc = 'all', trail = [], at = -1, db = null;
+
+// APP: đang chạy trong app Android. App lo khóa vân tay, đăng nhập, tắt tiếng; inj.js báo trong từng khung Instagram có gì.
+const APP = window.VUApp;
+let watch = new Set(), video = new Set(); // watch: reel chỉ xem được trên Instagram, bỏ qua. video: bài thường nhưng là video, thuộc mục Reels.
 
 /* ---------- Lưu trên máy ---------- */
 const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) });
@@ -109,12 +113,13 @@ const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localSto
 const unmark = (name, code) => { try { if (db) store(name, 'readwrite').delete(code) } catch {} };
 async function openDb() {
   try {
-    const r = indexedDB.open('saved-shuffle', 3);
-    r.onupgradeneeded = () => { for (const n of ['list', 'seen', 'hidden', 'queue', 'gone', 'skip']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n) };
+    const r = indexedDB.open('saved-shuffle', 4);
+    r.onupgradeneeded = () => { for (const n of ['list', 'seen', 'hidden', 'queue', 'gone', 'skip', 'watch', 'video']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n) };
     db = await done(r);
     db.onversionchange = () => db.close();
     const keys = n => done(store(n).getAllKeys());
     wipe('seen'); queue = new Set(await keys('queue')); gone = new Set(await keys('gone'));
+    watch = new Set(await keys('watch')); video = new Set(await keys('video'));
     for (const c of await keys('skip')) { queue.add(c); mark('queue', c) } // bài bị chặn mà bản trước chỉ bỏ qua, giờ xóa luôn
     wipe('skip');
     for (const c of await keys('hidden')) { queue.add(c); mark('queue', c) } // bài đã ẩn ở bản trước cũng xóa luôn
@@ -130,14 +135,19 @@ function lock(text, how) { // how: 'login' hiện nút Google, 'retry' hiện n�
   $('cua').hidden = false; reset(); $('msg').textContent = text; toast();
   $('nutGG').hidden = how !== 'login'; $('lai').hidden = how !== 'retry'; $('van').hidden = how !== 'van';
 }
+let sauLogin = () => start();
 async function login(text) {
-  set('ss-session', null); lock(text, 'login');
+  set('ss-session', null);
+  if (APP) { // Google không cho đăng nhập bên trong app, nên app mở trình duyệt rồi nhận phiên về
+    lock(text, 'van'); $('van').textContent = 'Đăng nhập bằng Google'; $('van').onclick = () => APP.postMessage('login'); return;
+  }
+  lock(text, 'login');
   gsi ||= new Promise((ok, no) => {
     const s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = () => { gsi = null; no(Error()) };
     document.head.append(s);
   }).then(() => {
-    google.accounts.id.initialize({client_id: CLIENT, callback: r => { idToken = r.credential; start() }});
+    google.accounts.id.initialize({client_id: CLIENT, callback: r => { idToken = r.credential; sauLogin() }});
     google.accounts.id.renderButton($('nutGG'), {theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi'});
   });
   try { await gsi } catch { lock('Không kết nối được Google. Kiểm tra mạng rồi thử lại.', 'retry') }
@@ -160,7 +170,7 @@ async function unpack(b64) {
     if (m) items.set(m[1], {k: m[2] === '.' ? 'p' : 'reel', o: owners[parseInt(m[3], 36)] || ''});
   }
 }
-const dropGone = () => { for (const s of [gone, queue]) for (const c of s) items.delete(c) };
+const dropGone = () => { for (const s of [gone, queue, APP ? watch : []]) for (const c of s) items.delete(c); for (const c of video) if (items.has(c)) items.get(c).k = 'reel' };
 async function forget() { nguoi = ''; luu = null; items = new Map(); trail = []; at = -1; waiting = false; gone.clear(); wipe('list'); wipe('gone'); set('ss-gone', null) }
 async function start() {
   if (!get('ss-session') && !idToken) { await forget(); return login('Đăng nhập bằng tài khoản Google của bạn để tiếp tục') }
@@ -189,6 +199,20 @@ async function start() {
     }
     if (!have) lock('Không tải được danh sách. Kiểm tra mạng rồi thử lại.', 'retry'); // đã có bản lưu thì vẫn dùng tiếp
   }
+}
+window.vuPhien = s => { set('ss-session', s); start() }; // app Android gọi sau khi đăng nhập xong
+// Trang này do app Android mở ra để đăng nhập (?app=mã). Xong thì trả phiên về đúng app đó.
+function choApp(ma) {
+  const loi = 'Đăng nhập để dùng trên app Very Useful';
+  sauLogin = async () => {
+    lock('Đang kiểm tra…');
+    try {
+      await call('igInfo', 0);
+      lock('Đăng nhập xong.', 'van'); $('van').textContent = 'Về app Very Useful';
+      $('van').onclick = () => { location.href = `intent://login?state=${ma}&s=${encodeURIComponent(get('ss-session'))}#Intent;scheme=veryuseful;package=com.danggg.veryuseful;end` };
+    } catch (e) { idToken = null; login(e.code === 'cam' ? 'Tài khoản Google này không mở được app. Hãy chọn tài khoản khác.' : 'Chưa đăng nhập được. Hãy thử lại.') }
+  };
+  login(loi);
 }
 $('lai').onclick = () => start();
 $('ra').onclick = async () => {
@@ -231,13 +255,24 @@ function make(code) {
   f.done = new Promise(ok => {
     let started = false, loaded = false, t = setTimeout(() => ok('net'), 15000);
     const check = () => { // tải xong mà không báo chiều cao: bị chặn. Tải xong mà im lặng hẳn: mạng hoặc Instagram trục trặc.
-      if (!loaded) return;
+      if (!loaded || f.h) return; // đã báo chiều cao thì chắc chắn xem được
       clearTimeout(t); t = setTimeout(() => ok(started && !document.hidden ? 'bad' : 'net'), started ? 800 : 4000);
     };
+    const du = () => { // trong app: đợi thêm tin từ inj.js, quá 4 giây không có thì vẫn hiện
+      if (!f.h) return;
+      clearTimeout(t); if (!APP || f.tin) ok('ok'); else t = setTimeout(() => ok('ok'), 4000);
+    };
     f.on = m => {
+      if (m.vu) {
+        if (!APP || f.tin) return;
+        if (m.vu === 'blocked' || m.vu === 'watch') { clearTimeout(t); return ok(m.vu === 'watch' ? 'watch' : 'bad') }
+        f.tin = m;
+        if (m.vu === 'video') { f.r = Math.min(2.2, Math.max(.4, m.r)); f.h = f.w * f.r }
+        fit(f); place(); return du();
+      }
       if (m.type === 'LOADING') { started = true; check() }
       const h = m.type === 'MEASURE' && m.details?.height;
-      if (h > DAU + CHAN + 50 && h < 5000) { f.h = h; fit(f); place(); clearTimeout(t); ok('ok') }
+      if (!f.r && h > DAU + CHAN + 50 && h < 5000) { f.h = h; fit(f); place(); du() }
     };
     el.onload = () => { loaded = true; check() };
   });
@@ -247,23 +282,31 @@ function make(code) {
 }
 // Phần chân đôi khi ngắn hơn 24px (tài khoản giấu lượt thích). Nhận ra nhờ tỉ lệ hình khi đó mới tròn 4:5, 3:4 hoặc vuông.
 function cao(f) {
+  if (f.r) return f.w * f.r; // video trong app: biết chính xác tỉ lệ
   const tron = h => [1, 1.25, 4 / 3].some(t => Math.abs(h - t * f.w) < 1.6), a = f.h - DAU - CHAN;
   return !tron(a) && tron(a + 24) ? a + 24 : a;
 }
 // Trước 29/5/2025 Instagram cắt hình dọc về 4:5, nhưng khung nhúng lại cao theo hình gốc rồi kéo giãn cho đầy. Bóp lại cho đúng.
 // Bài nhiều hình thì không bị giãn mà app không phân biệt được, nên có nút để đổi.
 let doi = new Set(); try { doi = new Set(JSON.parse(get('vu-tile'))) } catch {}
-const tile = f => cao(f) / f.w, coTheGian = f => f.h > 0 && tile(f) > (ngay(f.code) < 1748476800000 ? 1.28 : 1.345);
-const bop = f => coTheGian(f) && (ngay(f.code) < 1748476800000) !== doi.has(f.code) ? (ngay(f.code) < 1748476800000 ? 1.25 : 4 / 3) / tile(f) : 1;
+const tile = f => cao(f) / f.w, coTheGian = f => !f.tin && f.h > 0 && tile(f) > (ngay(f.code) < 1748476800000 ? 1.28 : 1.345);
+const bop = f => f.tin ? f.tin.s && Math.abs(f.tin.s - 1) > .02 ? f.tin.s : 1 : coTheGian(f) && (ngay(f.code) < 1748476800000) !== doi.has(f.code) ? (ngay(f.code) < 1748476800000 ? 1.25 : 4 / 3) / tile(f) : 1;
 function fit(f) {
   const W = $('san').clientWidth, H = $('san').clientHeight; if (!f.h || !W) return;
   const h = cao(f), b = bop(f), k = Math.min(W / f.w, H / (h * b));
-  f.el.style.height = f.h + 'px'; f.el.style.marginTop = -DAU + 'px';
+  f.el.style.height = f.h + 'px'; f.el.style.marginTop = f.r ? 0 : -DAU + 'px';
   f.box.style.top = f.slot + H / 2 + 'px'; f.box.style.height = h + 'px'; f.box.style.transform = `scale(${k},${k * b}) translate(-50%,-50%)`;
 }
 function nutTile() {
   const f = !waiting && frames.get(trail[at]), co = !!f && coTheGian(f);
   $('tile').hidden = !co; if (co) $('tile').textContent = bop(f) < 1 ? 'Hình bị lùn? Trả về gốc' : 'Hình bị giãn? Chỉnh lại';
+}
+// Trong app: chỉ video đang xem được phát, rời đi thì dừng.
+function phat() {
+  if (APP) for (const f of frames.values()) {
+    const c = f.code === trail[at] && !waiting && $('cua').hidden;
+    if (f.tin?.vu === 'video' && f.chay !== c) { f.chay = c; f.el.contentWindow.postMessage({vuChay: c}, 'https://www.instagram.com') }
+  }
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
 function restore() { for (const [c, o] of bad) items.set(c, o); bad = [] }
@@ -285,7 +328,10 @@ async function test(code, mine) {
   const f = make(code); let res = await f.done;
   if (mine !== run) return;
   testing.delete(code);
-  if (res === 'ok' && items.get(code)?.k === 'p' && cao(f) / f.w < .97) res = 'bad'; // hình ngang: bỏ và xóa như hình không xem được
+  const o = items.get(code);
+  if (res === 'ok' && f.tin?.vu === 'video' && o?.k === 'p') { o.k = 'reel'; video.add(code); mark('video', code); if (loc === 'p' && !nguoi) res = 'sai' } // video nằm nhầm mục Hình
+  if (res === 'ok' && o?.k === 'p' && (cao(f) / f.w < .97 || f.tin?.w > 0 && f.tin.w < 1080)) res = 'bad'; // hình ngang, hoặc dưới 1080px: xóa như hình không xem được
+  if (res === 'watch') { watch.add(code); mark('watch', code); items.delete(code) }
   if (res === 'ok' && items.has(code)) {
     // Có hình hiện được nghĩa là Instagram đang chạy tốt, lúc này mới xóa hẳn các hình không xem được vừa gặp.
     for (const [c] of bad) { queue.add(c); mark('queue', c) }
@@ -325,7 +371,7 @@ function note(title, text, btn) {
 function show() {
   const code = waiting ? null : trail[at], o = code && items.get(code), near = new Set([...ready, ...testing, trail[at], trail[at + 1], trail[at - 1], trail[at - 2], trail[at - 3]]);
   const cham = document.activeElement; // khung vừa được chạm: có thể đang phát video, rời đi thì tải lại để tắt
-  for (const f of [...frames.values()]) if (!near.has(f.code) || (f.el === cham && f.code !== code)) drop(f);
+  for (const f of [...frames.values()]) if (!near.has(f.code) || (!APP && f.el === cham && f.code !== code)) drop(f);
   $('mo').hidden = !o; $('xoa').disabled = !o;
   $('ai').textContent = ten = o ? (o.o ? '@' + o.o : o.k === 'reel' ? 'Reel' : 'Hình') : '';
   let n = 0; if (o?.o && !nguoi) for (const x of items.values()) if (x.o === o.o) n++;
@@ -333,7 +379,7 @@ function show() {
   $('them1').textContent = nguoi ? 'Thoát' : `+${n - 1}`; $('them1').setAttribute('aria-label', nguoi ? 'Thoát, về chỗ đang lướt' : `Xem thêm ${n - 1} hình của ${o?.o}`);
   if (o?.o) $('ai').href = `https://www.instagram.com/${encodeURIComponent(o.o)}/`; else $('ai').removeAttribute('href');
   if (!o) {
-    $('tile').hidden = true;
+    $('tile').hidden = true; phat();
     for (const f of frames.values()) f.box.classList.remove('hien');
     if (cho2) note('Đang đợi', cho2, 'thu');
     else if (ready.length + testing.size) note('Đang tìm hình xem được…');
@@ -366,7 +412,7 @@ function place() {
   $('cho').hidden = !!sau(); $('cho').style.top = goc() + H + 'px'; $('cho').style.height = H + 'px';
   $('dai').style.height = goc() + 2 * H + 'px';
   if (!keo) $('cuon').scrollTop = goc();
-  nutTile();
+  nutTile(); phat();
 }
 $('tile').onclick = () => {
   const c = trail[at]; doi.has(c) ? doi.delete(c) : doi.add(c);
@@ -473,7 +519,7 @@ $('toast').lastChild.onclick = () => {
 // Dùng khóa bảo mật của chính máy (WebAuthn). Vân tay không rời khỏi máy, app chỉ biết đã quét đúng hay chưa.
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
-let mo = false, dangQuet = false;
+let mo = !!APP, dangQuet = false; // trong app Android thì app tự khóa
 async function quet() { // tạo khóa ở lần đầu, các lần sau thì quét để mở
   const id = get('vu-khoa');
   if (!id) {
@@ -504,12 +550,14 @@ async function moKhoa(tuDong, xong) {
 let tAn = 0; // rời app quá 1 phút thì phải quét lại
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) tAn = Date.now();
-  else if (mo && tAn && Date.now() - tAn > 60000 && !dangQuet) { mo = false; moKhoa(true, () => items.size ? open() : start()) }
+  else if (!APP && mo && tAn && Date.now() - tAn > 60000 && !dangQuet) { mo = false; moKhoa(true, () => items.size ? open() : start()) }
 });
 async function batDau() {
   let bo = 0; try { bo = Number(sessionStorage.getItem('vu-mo')); sessionStorage.removeItem('vu-mo') } catch {}
   if (get('vu-khoa') && Date.now() - bo < 15000) mo = true; // vừa kéo để tải lại thì không bắt quét nữa
   await openDb();
+  const ma = new URLSearchParams(location.search).get('app');
+  if (!APP && /^[\w-]{16,64}$/.test(ma || '')) return choApp(ma);
   if (get('vu-khoa') && !mo) moKhoa(true, start); else start();
 }
 function open() {
