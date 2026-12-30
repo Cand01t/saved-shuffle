@@ -22,9 +22,12 @@
     const t = document.body.textContent;
     if (/may be broken, or the post may have been removed/.test(t)) { done = true; return say('blocked') }
     if (/Watch on Instagram/.test(t)) { done = true; return say('watch') }
-    const nhieu = document.querySelectorAll('li').length > 0, v = document.querySelector('video');
+    // Instagram tự ghi loại bài. Chưa thấy nhãn thì chờ, không đoán: đoán sai có thể khiến hình tốt bị xóa.
+    const loai = document.querySelector('[data-media-type]')?.dataset.mediaType;
+    const nhieu = loai === 'GraphSidecar', v = document.querySelector('video');
     const i = [...document.images].find(x => rong(x) && x.complete && x.naturalWidth);
-    if (v && !nhieu) {
+    if (loai === 'GraphVideo') {
+      if (!v) return;
       const r = v.videoWidth ? v.videoHeight / v.videoWidth : i ? i.naturalHeight / i.naturalWidth : 0;
       if (!r) return;
       done = true; vid = v; v.playsInline = true; im(v);
@@ -33,13 +36,13 @@
       v.addEventListener('click', e => { e.stopPropagation(); v.paused ? go() : v.pause() }, true);
       say('video', {r}); return chay();
     }
-    if (i && i.srcset && document.readyState === 'complete') { // đợi giao diện Instagram nạp xong, đo sớm sẽ sai tỉ lệ
+    if ((loai === 'GraphImage' || nhieu && document.querySelector('li')) && i && i.srcset && document.readyState === 'complete') { // đợi giao diện Instagram nạp xong, đo sớm sẽ sai tỉ lệ
       const b = i.getBoundingClientRect(), keo = !nhieu && getComputedStyle(i).objectFit === 'fill';
       done = true;
       // Bài nhiều hình bị phóng cho đầy khung nên mất cạnh: hiện trọn tấm hình.
       if (nhieu) css('li img{object-fit:contain!important;background:#000!important}');
       say('image', {w: Math.max(...[...i.srcset.matchAll(/ (\d+)w/g)].map(m => +m[1])), s: keo ? (i.naturalHeight / i.naturalWidth) / (b.height / b.width) : 1, nhieu});
-    } else if (v && nhieu && document.readyState === 'complete') { done = true; say('image', {w: 0, s: 1, nhieu}) }
+    } else if (nhieu && v && document.querySelector('li') && document.readyState === 'complete') { done = true; say('image', {w: 0, s: 1, nhieu}) }
   };
   const iv = setInterval(() => { xem(); if (done) clearInterval(iv) }, 80);
   setTimeout(() => clearInterval(iv), 15000);
