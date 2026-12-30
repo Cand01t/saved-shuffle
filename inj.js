@@ -9,11 +9,18 @@
   for (const n of ['play', 'playing', 'volumechange']) document.addEventListener(n, e => im(e.target), true);
   document.addEventListener('ended', e => { e.target.currentTime = 0; e.target.play().catch(() => {}) }, true);
 
-  let vid = null, want = false, done = false;
+  let vid = null, want = false, done = false, moi = false, san = false, tam = false; // tam: người dùng chạm để dừng
+  const nghi = () => HTMLMediaElement.prototype.pause.call(vid);
   const nut = () => document.querySelector('[aria-label="Play"]');
   const go = () => { im(vid); vid.play().catch(() => nut()?.click()) };
-  const chay = () => { if (vid) want && !document.hidden ? go() : vid.pause() };
-  addEventListener('message', e => { if (e.source === parent && e.data && 'vuChay' in e.data) { want = !!e.data.vuChay; chay() } });
+  const chay = () => { if (vid) want && !document.hidden ? tam || go() : nghi() };
+  // Mồi: phát một chớp rồi dừng ngay ở khung đầu, để video đã tải sẵn, tới lượt là chạy liền.
+  const moiSan = () => { if (!vid || !moi || want || san || document.hidden) return; im(vid); vid.preload = 'auto'; vid.play().then(() => { if (!want) nghi() }).catch(() => {}) };
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data) return;
+    if ('vuChay' in e.data) { want = !!e.data.vuChay; tam = false; chay() }
+    if (e.data.vuMoi) { moi = true; moiSan() }
+  });
   document.addEventListener('visibilitychange', chay);
 
   const rong = x => x.getBoundingClientRect().width > innerWidth * .6;
@@ -33,8 +40,11 @@
       done = true; vid = v; v.playsInline = true; im(v);
       // Video chiếm trọn khung, giữ đúng tỉ lệ gốc.
       css('html,body{overflow:hidden!important;height:100%!important;background:#000!important}video{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain!important;z-index:2147483647!important;background:#000!important}');
-      v.addEventListener('click', e => { e.stopPropagation(); v.paused ? go() : v.pause() }, true);
-      say('video', {r}); return chay();
+      v.addEventListener('click', e => { e.stopPropagation(); tam = !v.paused; tam ? nghi() : go() }, true);
+      v.pause = () => {}; // trình phát của Instagram đôi khi tự dừng video vừa chạy: bỏ qua
+      v.addEventListener('pause', () => setTimeout(() => { if (want && !tam && v.paused && !v.ended) chay() }, 200));
+      v.addEventListener('playing', () => { if (!san) { san = true; say('san') } });
+      say('video', {r}); chay(); return moiSan();
     }
     if ((loai === 'GraphImage' || nhieu && document.querySelector('li')) && i && i.srcset && document.readyState === 'complete') { // đợi giao diện Instagram nạp xong, đo sớm sẽ sai tỉ lệ
       const b = i.getBoundingClientRect(), keo = !nhieu && getComputedStyle(i).objectFit === 'fill';

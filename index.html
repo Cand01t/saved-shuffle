@@ -87,7 +87,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.2.3</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.3.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -271,6 +271,7 @@ function make(code) {
       clearTimeout(t); if (!APP || f.tin) ok('ok'); else t = setTimeout(() => ok('ok'), 4000);
     };
     f.on = m => {
+      if (m.vu === 'san') { f.san = true; return phat() }
       if (m.vu) {
         if (!APP || f.tin) return;
         if (m.vu === 'blocked' || m.vu === 'watch') { clearTimeout(t); return ok(m.vu === 'watch' ? 'watch' : 'bad') }
@@ -309,11 +310,21 @@ function nutTile() {
   const f = !waiting && frames.get(trail[at]), co = !!f && coTheGian(f);
   $('tile').hidden = !co; if (co) $('tile').textContent = bop(f) < 1 ? 'Hình bị lùn? Trả về gốc' : 'Hình bị giãn? Chỉnh lại';
 }
-// Trong app: chỉ video đang xem được phát, rời đi thì dừng.
+// Trong app: chỉ video đang xem được phát, rời đi thì dừng. den: bài đang được vuốt tới, cho phát ngay không đợi vuốt xong.
+// Video đang xem đã chạy thì mồi sẵn lần lượt 2 video kế tiếp, để không giành mạng với nhau.
+let den = '';
 function phat() {
-  if (APP) for (const f of frames.values()) {
-    const c = f.code === trail[at] && !waiting && $('cua').hidden;
-    if (f.tin?.vu === 'video' && f.chay !== c) { f.chay = c; f.el.contentWindow.postMessage({vuChay: c}, 'https://www.instagram.com') }
+  if (!APP) return;
+  const xem = den || trail[at], gui = (f, x) => f.el.contentWindow.postMessage(x, 'https://www.instagram.com');
+  for (const f of frames.values()) {
+    const c = f.code === xem && !waiting && $('cua').hidden;
+    if (f.tin?.vu === 'video' && f.chay !== c) { f.chay = c; gui(f, {vuChay: c}) }
+  }
+  if (waiting || !$('cua').hidden) return;
+  for (const c of [trail[at], ...trail.slice(at + 1), ...ready].slice(0, 3)) {
+    const f = frames.get(c); if (f?.tin?.vu !== 'video') continue;
+    if (!f.chay && !f.moi) { f.moi = true; gui(f, {vuMoi: true}) }
+    if (!f.san) break;
   }
 }
 function drop(f) { f.box.remove(); frames.delete(f.code) }
@@ -377,6 +388,7 @@ function note(title, text, btn) {
   $('thu').hidden = btn !== 'thu'; $('moTo').hidden = btn !== 'mo';
 }
 function show() {
+  den = '';
   const code = waiting ? null : trail[at], o = code && items.get(code), near = new Set([...ready, ...testing, trail[at], trail[at + 1], trail[at - 1], trail[at - 2], trail[at - 3]]);
   const cham = document.activeElement; // khung vừa được chạm: có thể đang phát video, rời đi thì tải lại để tắt
   for (const f of [...frames.values()]) if (!near.has(f.code) || (!APP && f.el === cham && f.code !== code)) drop(f);
@@ -429,14 +441,15 @@ $('tile').onclick = () => {
 let keo = false, hen = 0;
 function dung() { // ngừng cuộn: vuốt quá 10% màn hình thì sang hình, chưa tới thì trả về
   const H = $('san').clientHeight, d = $('cuon').scrollTop - goc();
-  if (Math.abs(d) < 2) { keo = false; return place() }
+  if (Math.abs(d) < 2) { keo = false; den = ''; return place() }
   if (at < 1 && d < -KEO * .7) return taiLai();
   if (d > H - 3) { keo = false; return next() }
   if (at > 0 && d < 3 - H) { keo = false; return back() }
+  den = d > H * .1 ? sau() || '' : at > 0 && d < -H * .1 ? trail[at - 1] : ''; phat();
   $('cuon').scrollTo({top: goc() + (d > H * .1 ? H : at > 0 && d < -H * .1 ? -H : 0), behavior: 'smooth'});
 }
 // Kéo thanh đầu xuống thì tải lại được ở bất kỳ hình nào.
-// Tải lại thì giữ mục đang xem; mở app mới thì luôn vào mục Hình.
+// Tải lại thì giữ mục đang xem; mở app mới thì luôn vào mục Reels.
 function taiLai() { try { sessionStorage.setItem('vu-loc', loc); if (mo) sessionStorage.setItem('vu-mo', Date.now()) } catch {} location.reload() }
 // Màn hình chờ vẫn vuốt được: xuống là về hình trước (chưa có thì tải lại), lên là sang hình sau.
 let yb = 0;
@@ -455,7 +468,8 @@ dau.addEventListener('touchcancel', thaKeo); // máy giành mất thao tác (ké
 function dungLai() { if (document.hidden) return; thaKeo(); for (const t of [0, 150, 600]) setTimeout(place, t) }
 document.addEventListener('visibilitychange', dungLai); addEventListener('pageshow', dungLai);
 $('cuon').addEventListener('scroll', () => {
-  keo = Math.abs($('cuon').scrollTop - goc()) >= 2;
+  const d = $('cuon').scrollTop - goc(), nua = $('san').clientHeight / 2; keo = Math.abs(d) >= 2;
+  const c = d > nua ? sau() : d < -nua && at > 0 ? trail[at - 1] : ''; if (c && c !== den) { den = c; phat() }
   if (!('onscrollend' in window)) { clearTimeout(hen); hen = setTimeout(dung, 140) }
 });
 $('cuon').addEventListener('scrollend', dung);
