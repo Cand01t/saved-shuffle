@@ -88,7 +88,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.6.0</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.6.1</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -614,6 +614,9 @@ if (window.VUNhac) {
   $('nhac').hidden = false; $('nhac').onclick = () => { datNhac(!nhac); VUNhac.postMessage(nhac ? '1' : '0') };
   try { datNhac(sessionStorage.getItem('vu-nhac') === '1'); sessionStorage.removeItem('vu-nhac') } catch {}
   VUNhac.postMessage(nhac ? '1' : '0');
+  // Rời app thì tắt hẳn, mở lại phải bấm mới có tiếng. Gửi cả lúc quay lại, phòng khi máy ngưng trang trước khi kịp gửi.
+  let roi = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) roi = true; if (roi) { datNhac(false); VUNhac.postMessage('0') } if (!document.hidden) roi = false });
 }
 loc = 'reel';
 try { loc = sessionStorage.getItem('vu-loc') || 'reel'; sessionStorage.removeItem('vu-loc') } catch {}
