@@ -11,7 +11,7 @@
 
   let vid = null, want = false, done = false, moi = false, san = false, tam = false; // tam: người dùng chạm để dừng
   const nghi = () => HTMLMediaElement.prototype.pause.call(vid);
-  const nut = () => document.querySelector('[aria-label="Play"]');
+  const nut = () => document.querySelector('[aria-label="Play"],[aria-label="Phát"]');
   const go = () => { im(vid); vid.play().catch(() => nut()?.click()) };
   const chay = () => { if (vid) want && !document.hidden ? tam || go() : nghi() };
   // Mồi: phát một chớp rồi dừng ngay ở khung đầu, để video đã tải sẵn, tới lượt là chạy liền.
@@ -22,6 +22,15 @@
     if (e.data.vuMoi) { moi = true; moiSan() }
   });
   document.addEventListener('visibilitychange', chay);
+  // Canh video đang tới lượt: đứng hình 2,5 giây thì cứu dần, phát lại, nhảy qua chỗ kẹt, rồi nạp lại từ đầu.
+  let cu = -1, dung = 0, cuu = 0;
+  setInterval(() => {
+    if (!vid || !want || tam || document.hidden || vid.seeking) { dung = 0; cu = -1; return }
+    if (vid.currentTime !== cu) { if (cu >= 0 && dung === 0) cuu = 0; cu = vid.currentTime; dung = 0; return }
+    if (++dung < (vid.readyState >= 3 ? 5 : 40)) return; // chưa đủ dữ liệu là do mạng: chờ 20 giây rồi mới cứu
+    dung = 0; const b = cuu++ % 3;
+    if (b === 0) { nghi(); go() } else if (b === 1) { vid.currentTime = Math.min(vid.currentTime + .1, (vid.duration || 1) - .1); go() } else { vid.load(); go() }
+  }, 500);
 
   // Một hình kèm nhạc: Instagram gói thành video nhưng mọi khung hình đều như nhau.
   // Bước 1 đọc mục lục mp4 (64 KB): video đứng yên thì các khung phụ gần như rỗng. Bước 2, chỉ khi nghi ngờ, so pixel ở 7 thời điểm.
@@ -66,13 +75,15 @@
   const xem = () => {
     if (done || !document.body) return;
     const t = document.body.textContent;
-    if (/may be broken, or the post may have been removed/.test(t)) { done = true; return say('blocked') }
+    if (/may be broken, or the post may have been removed|có thể bị hỏng, hoặc có thể bài viết này đã bị gỡ/.test(t)) { done = true; return say('blocked') }
     if (/Watch on Instagram/.test(t)) { done = true; return say('watch') }
     // Instagram tự ghi loại bài. Chưa thấy nhãn thì chờ, không đoán: đoán sai có thể khiến hình tốt bị xóa.
     const loai = document.querySelector('[data-media-type]')?.dataset.mediaType;
     const nhieu = loai === 'GraphSidecar', v = document.querySelector('video');
     const i = [...document.images].find(x => rong(x) && x.complete && x.naturalWidth);
     if (loai === 'GraphVideo') {
+      // Không có video mà ô hình lại có chữ ("Watch on Instagram", "Xem trên Instagram"…): chỉ xem được trên Instagram. Không dựa vào ngôn ngữ của máy.
+      if (!v && document.readyState === 'complete' && document.querySelector('a.EmbeddedMedia')?.textContent.trim()) { done = true; return say('watch') }
       if (!v) return;
       const r = v.videoWidth ? v.videoHeight / v.videoWidth : i ? i.naturalHeight / i.naturalWidth : 0;
       if (!r) return;
