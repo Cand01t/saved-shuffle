@@ -56,6 +56,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
 .hop{padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
 .hop h2{margin:0;font:600 17px/1.35 var(--sans)}
 .hop p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.hop table{width:100%;margin-top:14px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.hop th,.hop td{padding:7px 0;text-align:right;border-bottom:1px solid rgba(120,30,30,.13)}.hop th{font-weight:400;font-size:13px;color:var(--mute)}.hop td:first-child{text-align:left}.hop tr:last-child td{font-weight:600}
 .hop .row{display:flex;gap:10px;margin-top:20px}.hop .save{flex:1}
 #nut{flex:none;background:var(--card);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
 #nut div{display:flex;align-items:center;gap:4px;max-width:480px;margin:0 auto}
@@ -88,7 +89,7 @@ dialog::backdrop{background:rgba(42,10,12,.55)}
     <button class="i" data-loc="reel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Reels</button>
     <button class="i" id="xoa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10.200 11v5M13.800 11v5"/></svg>Xóa</button>
 </div></div>
-<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><p id="dem"></p><p>Đặng Đăng Trường · v3.6.2</p>
+<dialog id="hop" aria-labelledby="hTen"><div class="hop"><h2 id="hTen">Very Useful</h2><table id="dem"></table><p id="dem2"></p><p>Đặng Đăng Trường · v3.7.0</p>
   <div class="row"><button class="save ghost" id="dong">Đóng</button><button class="save ghost" id="ra">Đăng xuất</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Hoàn tác</button></div>
 
@@ -162,14 +163,17 @@ async function call(fn, ...args) {
 async function unpack(b64) {
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const lines = text.split('\n'), owners = lines[0].split(',');
+  daXoa.clear(); const lines = text.split('\n'), owners = lines[0].split(',');
   items = new Map();
   for (let i = 1; i < lines.length; i++) {
     const m = /^([\w-]+)([.!])(\w+)$/.exec(lines[i]);
     if (m) items.set(m[1], {k: m[2] === '.' ? 'p' : 'reel', o: owners[parseInt(m[3], 36)] || ''});
   }
+  tong = items.size;
 }
-const dropGone = () => { for (const s of [gone, queue, APP ? watch : []]) for (const c of s) items.delete(c); for (const c of video) if (items.has(c)) items.get(c).k = 'reel'; if (APP) for (const c of tinh) if (items.has(c)) items.get(c).k = 'p' };
+// tong: số bài trong danh sách gốc. daXoa: bài đã xóa -> loại, để thống kê trong hộp thông tin.
+let tong = 0; const daXoa = new Map();
+const dropGone = () => { for (const s of [gone, queue]) for (const c of s) if (items.has(c)) { daXoa.set(c, items.get(c).k); items.delete(c) } if (APP) for (const c of watch) items.delete(c); for (const c of video) if (items.has(c)) items.get(c).k = 'reel'; if (APP) for (const c of tinh) if (items.has(c)) items.get(c).k = 'p' };
 async function forget() { nguoi = ''; luu = null; items = new Map(); trail = []; at = -1; waiting = false; gone.clear(); wipe('list'); wipe('gone'); set('ss-gone', null) }
 async function start() {
   if (!get('ss-session') && !idToken) { await forget(); return login('Đăng nhập bằng tài khoản Google của bạn để tiếp tục') }
@@ -361,7 +365,7 @@ async function test(code, mine) {
   if (res === 'watch') { watch.add(code); mark('watch', code); items.delete(code) }
   if (res === 'ok' && items.has(code)) {
     // Có hình hiện được nghĩa là Instagram đang chạy tốt, lúc này mới xóa hẳn các hình không xem được vừa gặp.
-    for (const [c] of bad) { queue.add(c); mark('queue', c) }
+    for (const [c, x] of bad) { if (x?.k) daXoa.set(c, x.k); queue.add(c); mark('queue', c) }
     if (bad.length) { bad = []; flush() }
     hong = 0; cho2 = ''; ready.push(code);
     if (at < 0 || waiting) next(); else place();
@@ -388,7 +392,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) thuL
 
 let waiting = false, ten = '';
 function count() {
-  $('dem').textContent = `${pool().length.toLocaleString('vi')} hình ở mục này.`;
+const so = n => n.toLocaleString('vi'), x = {p: 0, reel: 0}, y = {p: 0, reel: 0}; let bo = 0;
+  for (const s of [gone, queue]) for (const c of s) { if (s === queue && gone.has(c)) continue; const k = tinh.has(c) ? 'p' : video.has(c) ? 'reel' : daXoa.get(c); if (k) x[k]++ }
+  for (const o of items.values()) y[o.k]++;
+  for (const c of watch) if (!gone.has(c) && !queue.has(c)) bo++;
+  const n = x.p + x.reel, hang = (a, b, c) => `<tr><td>${a}</td><td>${so(b)}</td><td>${so(c)}</td></tr>`;
+  $('dem').innerHTML = `<tr><th></th><th>Đã xóa</th><th>Còn lại</th></tr>${hang('Hình', x.p, y.p)}${hang('Reels', x.reel, y.reel)}${hang('Tổng', n, y.p + y.reel)}`;
+  $('dem2').textContent = `Đã xóa ${tong ? (n / tong * 100).toLocaleString('vi', {maximumFractionDigits: 1}) : 0}% trong ${so(tong)} bài đã lưu.` + (bo ? ` Bỏ qua ${so(bo)} reel chỉ xem được trên Instagram.` : '');
 }
 function note(title, text, btn) {
   $('bao').hidden = !title; if (!title) return;
@@ -534,7 +544,7 @@ async function flush() { // gửi các bài chờ xóa lên máy chủ, trừ b�
 $('xoa').onclick = () => {
   const code = trail[at]; if (!code) return;
   undo = {code, item: items.get(code)};
-  queue.add(code); mark('queue', code); items.delete(code);
+  if (items.has(code)) daXoa.set(code, items.get(code).k); queue.add(code); mark('queue', code); items.delete(code);
   trail = trail.filter((x, i) => { if (x === code && i <= at) at--; return x !== code });
   next(); toast('Đã xóa vĩnh viễn', true); flush();
 };
